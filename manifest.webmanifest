@@ -9,7 +9,13 @@
   "theme_color": "#10243a",
   "icons": [
     {
-      "src": "/77-blok-kapi-takip/icon.svg?v=2",
+      "src": "/77-blok-kapi-takip/apple-touch-icon.png?v=3",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/77-blok-kapi-takip/icon.svg?v=3",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
