@@ -1,0 +1,13 @@
+{
+  "id": "/77-blok-kapi-takip/",
+  "name": "77 BLOK KAPI TAKİP",
+  "short_name": "77 BLOK",
+  "start_url": "/77-blok-kapi-takip/",
+  "scope": "/77-blok-kapi-takip/",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#10243a",
+  "icons": [
+    { "src": "/77-blok-kapi-takip/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
