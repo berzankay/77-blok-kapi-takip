@@ -85,7 +85,7 @@
 <script>
 const SUPABASE_URL='https://ftcjefjmgpswiiafgnsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_0ZHKJvVboPclHbR0MPO7Uw_TVgn1YsJ';
-const groups={A:23,C:13,DK:19,GK:15,GB:7};let db=null,rows=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer';let viewerToken=new URLSearchParams(location.search).get('invite')||localStorage.getItem('77_viewer_invite')||'';if(viewerToken){localStorage.setItem('77_viewer_invite',viewerToken);history.replaceState({},document.title,location.pathname)}const $=id=>document.getElementById(id);
+const groups={A:23,C:13,DK:19,GK:15,GB:7};let db=null,rows=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer';function readInviteCookie(){const m=document.cookie.match(/(?:^|; )77_viewer_invite=([^;]+)/);return m?decodeURIComponent(m[1]):''}function saveInviteCookie(token){document.cookie='77_viewer_invite='+encodeURIComponent(token)+'; Path=/; Max-Age=2592000; SameSite=Lax; Secure'}let viewerToken=new URLSearchParams(location.search).get('invite')||localStorage.getItem('77_viewer_invite')||readInviteCookie()||'';if(viewerToken){localStorage.setItem('77_viewer_invite',viewerToken);saveInviteCookie(viewerToken);history.replaceState({},document.title,location.pathname)}const $=id=>document.getElementById(id);
 function createDbClient(){return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
 function msg(t,type=''){ $('connmsg').textContent=t;$('connmsg').className='status '+type }
 async function performLogin(){const email=$('email').value.trim().toLowerCase(),password=$('password').value;$('loginerr').textContent='';if(!email||!password){$('loginerr').textContent='E-posta ve hesap şifrenizi girin.';return}if(!window.supabase){$('loginerr').textContent='Supabase kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.';return}try{db=createDbClient();const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.session)throw new Error('Giriş oturumu oluşturulamadı.');currentRole=data.user?.app_metadata?.role||'viewer';applyRoleUI();$('login').classList.add('hidden');$('app').classList.remove('hidden');msg('Hesap doğrulandı. Daire kayıtları yükleniyor...');await loadData()}catch(e){$('loginerr').textContent='Giriş başarısız: '+e.message;db=null}}
@@ -371,7 +371,7 @@ async function restoreSavedSession(){
   $('loginerr').textContent='Kayıtlı oturum açılamadı. Lütfen yeniden giriş yapın.';
  }
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261215-3',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261215-4',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 restoreSavedSession();
 </script><script>
 (function(){
