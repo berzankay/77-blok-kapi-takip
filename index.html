@@ -17,6 +17,15 @@
 .event-item:last-child{border-bottom:0}
 .event-date{color:#52647a;font-size:12px}
 .photo-tools{margin-top:12px;padding:12px;border:1px dashed #b8c7d8;border-radius:12px;background:#f8fafc}.photo-tools input{margin-top:8px;background:white}.door-photo{margin-top:10px}.door-photo-img{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid #dce4ee;background:#f8fafc}..special-door{border:1px solid #dce4ee;border-radius:12px;padding:12px;margin:9px 0;background:#f8fafc}.special-door .row{gap:8px}.special-door select{max-width:145px;margin:0}.special-door .muted{font-size:12px}.special-tabs-active{background:#315f8c!important;color:white!important}
+
+.notification-menu-button{position:fixed;z-index:1001;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;border:0;border-radius:14px;background:#315f8c;color:#fff;padding:10px 13px;font-size:18px;font-weight:700;box-shadow:0 3px 12px #0002;display:flex;align-items:center;gap:7px}
+.notification-menu-button .pill{background:#fff;color:#24415f}
+.notification-drawer{position:fixed;z-index:1000;top:calc(env(safe-area-inset-top,0px) + 58px);left:10px;right:10px;max-height:75vh;overflow:auto;background:#fff;border:1px solid #dce4ee;border-radius:18px;padding:14px;box-shadow:0 12px 36px #17233335}
+.notification-drawer-head,.notification-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.notification-close-button{border:0;border-radius:12px;background:#e8edf4;color:#24364b;padding:11px 16px;font-size:16px;font-weight:700;min-height:44px}
+.notification-actions{margin-top:10px}
+.notification-actions button{flex:1;min-width:90px}
+.notification-select{width:22px;height:22px;margin:0 9px 0 0;vertical-align:middle}
 </style></head><body>
 <header><h1>🔑 77 BLOK KAPI TAKİP</h1><div class="sub">Daire kapısı montajı • Eksik • Arıza</div></header>
 <main>
@@ -27,7 +36,7 @@
 <section id="app" class="hidden">
 <button id="notificationMenuButton" type="button" class="notification-menu-button" onclick="toggleNotificationList()" aria-label="Bildirimleri aç">☰ <span>🔔</span><span id="notificationCount" class="pill">0</span></button>
 <div id="notificationDrawer" class="notification-drawer hidden">
- <div class="notification-drawer-head"><b>🔔 Bildirimler</b><button type="button" class="secondary" onclick="toggleNotificationList()">Kapat ✕</button></div>
+ <div class="notification-drawer-head"><b>🔔 Bildirimler</b><button type="button" class="notification-close-button" onclick="toggleNotificationList()" aria-label="Bildirimleri kapat">✕ Kapat</button></div>
  <div class="notification-actions">
   <button type="button" class="secondary" onclick="loadNotifications()">Yenile</button>
   <button type="button" class="secondary" id="selectNotificationsButton" onclick="toggleNotificationSelection()">Seç</button>
