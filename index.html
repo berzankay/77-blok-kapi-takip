@@ -299,7 +299,7 @@ async function restoreSavedSession(){
   $('loginerr').textContent='Kayıtlı oturum açılamadı. Lütfen yeniden giriş yapın.';
  }
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./app-sw.js',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./app-sw.js?v=20261215-2',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 restoreSavedSession();
 </script><script>
 (function(){
