@@ -287,11 +287,14 @@ async function setBasementCount(){
  const count=Number($('basementCount').value);
  if(!Number.isInteger(count)||count<0||count>300){alert('0 ile 300 arasında geçerli bir sayı gir.');return}
  const building=rows.find(r=>r.block_code===currentBlock);if(!building){alert('Blok bulunamadı.');return}
- const existing=specialDoors.filter(d=>d.block_code===currentBlock&&d.door_type==='basement');
- const missing=[];for(let n=1;n<=count;n++)if(!existing.some(d=>d.door_number===n))missing.push({building_id:building.building_id,door_type:'basement',door_number:n,door_label:'B-K '+n,door_status:'missing'});
- if(!missing.length){msg('B-K kapı sayısı zaten kayıtlı.','success');return}
- const {error}=await db.from('block_special_doors').insert(missing);if(error){alert('B-K kapıları oluşturulamadı: '+error.message);return}
- await loadSpecialDoors();renderSpecialDoors();msg(missing.length+' yeni B-K kapısı oluşturuldu.','success');
+ // Always read the latest records so doors can be recreated after a delete.
+ const {data:latest,error:readError}=await db.from('block_special_doors').select('*').eq('building_id',building.building_id).eq('door_type','basement');
+ if(readError){alert('Mevcut bodrum kapıları okunamadı: '+readError.message);return}
+ const existing=latest||[];
+ const missing=[];for(let n=1;n<=count;n++)if(!existing.some(d=>Number(d.door_number)===n))missing.push({building_id:building.building_id,door_type:'basement',door_number:n,door_label:'B-K '+n,door_status:'missing'});
+ if(!missing.length){msg('Girilen kapı sayısı zaten oluşturulmuş. Yeni kapı eklemek için daha yüksek sayı gir.','success');return}
+ const {error}=await db.from('block_special_doors').insert(missing);if(error){alert('Bodrum kapıları oluşturulamadı: '+error.message);return}
+ await loadSpecialDoors();renderSpecialDoors();msg(missing.length+' yeni bodrum kapısı oluşturuldu.','success');
 }
 async function deleteAllSpecialDoors(type){
  if(currentRole!=='admin')return;
