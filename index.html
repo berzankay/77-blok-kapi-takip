@@ -228,7 +228,7 @@ async function loadNotifications(){
 let notificationSelectionMode=false;
 function toggleAppMenu(){const drawer=$('appMenuDrawer'),backdrop=$('appMenuBackdrop');if(!drawer||!backdrop)return;const opening=drawer.classList.contains('hidden');drawer.classList.toggle('hidden',!opening);backdrop.classList.toggle('hidden',!opening);$('appMenuButton').setAttribute('aria-expanded',String(opening))}
 function closeAppMenu(){$('appMenuDrawer')?.classList.add('hidden');$('appMenuBackdrop')?.classList.add('hidden');$('appMenuButton')?.setAttribute('aria-expanded','false')}
-function hideMenuSections(){['daireDoorLists','sketchSection','home','overview','specialHub','groupview','blockview','inviteSection','usersSection'].forEach(id=>$(id)?.classList.add('hidden'))};$('brandLanding')?.classList.add('hidden');$('app')?.classList.remove('show-dashboard')
+function hideMenuSections(){['daireDoorLists','sketchSection','home','overview','specialHub','groupview','blockview','inviteSection','usersSection'].forEach(id=>$(id)?.classList.add('hidden'));$('brandLanding')?.classList.add('hidden');$('app')?.classList.remove('show-dashboard');$('connectionCard')?.style.setProperty('display','none')}
 function goMenuHome(){closeAppMenu();hideMenuSections();$('brandLanding').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
 function goMenuDaireDoors(){closeAppMenu();hideMenuSections();$('daireDoorLists').classList.remove('hidden');$('daireDoorLists').scrollIntoView({behavior:'smooth',block:'start'})}
 function goMenuDashboard(){closeAppMenu();hideMenuSections();$('app').classList.add('show-dashboard');$('connectionCard').style.display='block';$('dashboard').classList.remove('hidden');$('dashboard').scrollIntoView({behavior:'smooth',block:'start'})}
