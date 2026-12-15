@@ -25,9 +25,20 @@
 <label>Supabase hesap şifresi</label><input id="password" type="password" autocomplete="current-password" placeholder="Hesap şifreniz">
 <button id="loginButton" class="full" type="button">Giriş yap</button><p id="loginerr" class="muted"></p></section>
 <section id="app" class="hidden">
+<button id="notificationMenuButton" type="button" class="notification-menu-button" onclick="toggleNotificationList()" aria-label="Bildirimleri aç">☰ <span>🔔</span><span id="notificationCount" class="pill">0</span></button>
+<div id="notificationDrawer" class="notification-drawer hidden">
+ <div class="notification-drawer-head"><b>🔔 Bildirimler</b><button type="button" class="secondary" onclick="toggleNotificationList()">Kapat ✕</button></div>
+ <div class="notification-actions">
+  <button type="button" class="secondary" onclick="loadNotifications()">Yenile</button>
+  <button type="button" class="secondary" id="selectNotificationsButton" onclick="toggleNotificationSelection()">Seç</button>
+  <button type="button" class="secondary hidden" id="selectAllNotificationsButton" onclick="toggleSelectAllNotifications()">Tümünü seç</button>
+  <button type="button" class="secondary hidden" id="deleteSelectedNotificationsButton" onclick="deleteSelectedNotifications()">Seçilenleri sil</button>
+ </div>
+ <div id="notificationList" style="margin-top:10px">Henüz bildirim yok.</div>
+</div>
 <div class="card"><div class="row"><div><b>Supabase bağlantısı</b><div class="muted">Veriler çevrim içi veritabanından alınır.</div></div><div class="actions"><span id="connbadge" class="pill missing">Bağlı değil</span><button class="secondary" onclick="logout()">Çıkış</button></div></div><div id="connmsg" class="status">Bağlantı hazırlanıyor.</div></div>
 <div id="invitePanel" class="card hidden"><b>👥 WhatsApp ile Davet Et</b><p class="muted">Bağlantı oluşturulur. WhatsApp açılınca rehberinden istediğin kişiyi seçip gönder. Bağlantı 30 gün geçerlidir.</p><button class="full" onclick="sendViewerInvite()">WhatsApp'tan görüntüleme daveti gönder</button><div id="inviteMsg" class="status hidden"></div></div>
-<div id="dashboard" class="hidden"><div class="card" id="notificationsCard"><div class="row"><button type="button" class="secondary" style="flex:1;text-align:left" onclick="toggleNotificationList()">🔔 Bildirimler <span id="notificationCount" class="pill">0</span></button><button type="button" class="secondary" onclick="loadNotifications()">Yenile</button></div><div id="notificationList" class="hidden" style="margin-top:10px">Henüz bildirim yok.</div></div><div class="card"><div class="row"><div><b>Genel durum</b><div class="muted" id="lastsync">Veriler bekleniyor</div></div><button class="secondary" onclick="loadData()">Yenile</button></div><div class="stats" style="margin-top:13px"><div class="stat"><div class="num" id="installed">0</div><div class="small">Takıldı</div></div><div class="stat"><div class="num" id="missing">0</div><div class="small">Eksik</div></div><div class="stat"><div class="num" id="fault">0</div><div class="small">Arızalı</div></div></div></div>
+<div id="dashboard" class="hidden"><div class="card"><div class="row"><div><b>Genel durum</b><div class="muted" id="lastsync">Veriler bekleniyor</div></div><button class="secondary" onclick="loadData()">Yenile</button></div><div class="stats" style="margin-top:13px"><div class="stat"><div class="num" id="installed">0</div><div class="small">Takıldı</div></div><div class="stat"><div class="num" id="missing">0</div><div class="small">Eksik</div></div><div class="stat"><div class="num" id="fault">0</div><div class="small">Arızalı</div></div></div></div>
 <div class="card"><b>Blok durum listeleri</b><div class="groups" style="margin-top:10px">
 <button class="group" onclick="showOverview('partial')">🟡 Takılı ama eksik <span id="partialCount"></span></button>
 <button class="group" onclick="showOverview('faulty')">🔴 Arızalı kapılar <span id="faultyCount"></span></button>
@@ -156,9 +167,37 @@ async function loadNotifications(){
   notifications=data||[];notificationTotal=count||notifications.length;renderNotifications();
  }catch(e){$('notificationList').textContent='Bildirimler alınamadı: '+e.message}
 }
+let notificationSelectionMode=false;
 function toggleNotificationList(){
- const list=$('notificationList');if(!list)return;
- list.classList.toggle('hidden');
+ const drawer=$('notificationDrawer');if(!drawer)return;
+ drawer.classList.toggle('hidden');
+ if(!drawer.classList.contains('hidden'))loadNotifications();
+}
+function toggleNotificationSelection(){
+ if(currentRole!=='admin'){alert('Bildirimleri silme yetkisi yalnızca yöneticide.');return}
+ notificationSelectionMode=!notificationSelectionMode;
+ $('selectNotificationsButton').textContent=notificationSelectionMode?'Seçimi iptal et':'Seç';
+ $('selectAllNotificationsButton').classList.toggle('hidden',!notificationSelectionMode);
+ $('deleteSelectedNotificationsButton').classList.toggle('hidden',!notificationSelectionMode);
+ renderNotifications();
+}
+function toggleSelectAllNotifications(){
+ document.querySelectorAll('.notification-select').forEach(box=>box.checked=true);
+}
+async function deleteSelectedNotifications(){
+ if(currentRole!=='admin')return;
+ const ids=[...document.querySelectorAll('.notification-select:checked')].map(box=>Number(box.value));
+ if(!ids.length){alert('Önce silinecek bildirimleri seç.');return}
+ if(!confirm(ids.length+' bildirim silinsin mi? Bu işlem geri alınamaz.'))return;
+ const {error}=await db.from('notifications').delete().in('id',ids);
+ if(error){alert('Bildirimler silinemedi: '+error.message);return}
+ notifications=notifications.filter(n=>!ids.includes(Number(n.id)));
+ notificationTotal=Math.max(0,notificationTotal-ids.length);
+ notificationSelectionMode=false;
+ $('selectNotificationsButton').textContent='Seç';
+ $('selectAllNotificationsButton').classList.add('hidden');
+ $('deleteSelectedNotificationsButton').classList.add('hidden');
+ renderNotifications();
 }
 function getReadNotificationIds(){
  try{return JSON.parse(localStorage.getItem('77_read_notifications')||'[]')}catch(e){return []}
@@ -166,19 +205,20 @@ function getReadNotificationIds(){
 function renderNotifications(){
  const list=$('notificationList'),count=$('notificationCount');if(!list||!count)return;
  count.textContent=String(notificationTotal||notifications.length);
+ const menuCount=$('notificationCount');if(menuCount)menuCount.textContent=String(notificationTotal||notifications.length);
  if(!notifications.length){list.textContent='Henüz bildirim yok.';return}
  const readIds=getReadNotificationIds();list.innerHTML='';
  notifications.forEach(n=>{
   const key=String(n.id),isRead=readIds.includes(key);
-  const item=document.createElement('button');item.type='button';item.className='record full secondary';item.style.cssText='display:block;text-align:left;margin:8px 0;padding:12px;background:#f6f8fb;color:#172333';
+  const item=document.createElement('div');item.className='record full secondary';item.style.cssText='display:block;text-align:left;margin:8px 0;padding:12px;background:#f6f8fb;color:#172333';
   const title=document.createElement('b');title.textContent=(n.type||'Kapı bildirimi')+' · '+(n.block_code||'')+(n.apartment_no?' · Daire '+n.apartment_no:'');
   const state=document.createElement('span');state.className='pill';state.style.marginLeft='8px';state.textContent=isRead?'Okundu':'Yeni';if(!isRead){state.style.background='#e2f4e9';state.style.color='#146b3c'}
   const summary=document.createElement('div');summary.className='muted';summary.style.marginTop='5px';summary.textContent=n.description||'Kapı durumu güncellendi.';
   const date=document.createElement('small');date.className='muted';date.textContent=n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'';
   const detail=document.createElement('div');detail.className='hidden';detail.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid #dce3eb;white-space:pre-line;font-weight:400';
   detail.textContent='Bildirim: '+(n.type||'Kapı bildirimi')+'\nBlok: '+(n.block_code||'Belirtilmemiş')+'\nDaire: '+(n.apartment_no||'Belirtilmemiş')+'\nAçıklama: '+(n.description||'Kapı durumu güncellendi.')+'\nTarih: '+(n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'');
-  title.appendChild(state);item.append(title,summary,date,detail);
-  item.addEventListener('click',()=>{detail.classList.toggle('hidden');if(!getReadNotificationIds().includes(key)){const next=getReadNotificationIds();next.push(key);localStorage.setItem('77_read_notifications',JSON.stringify(next));state.textContent='Okundu';state.style.background='';state.style.color=''}});
+  title.appendChild(state);if(notificationSelectionMode&&currentRole==='admin'){const select=document.createElement('input');select.type='checkbox';select.className='notification-select';select.value=key;select.setAttribute('aria-label','Bildirimi seç');title.prepend(select)}item.append(title,summary,date,detail);
+  item.addEventListener('click',event=>{if(event.target.classList.contains('notification-select'))return;detail.classList.toggle('hidden');if(!getReadNotificationIds().includes(key)){const next=getReadNotificationIds();next.push(key);localStorage.setItem('77_read_notifications',JSON.stringify(next));state.textContent='Okundu';state.style.background='';state.style.color=''}});
   list.appendChild(item);
  });
 }
