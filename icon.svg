@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="104" fill="#10243a"/><path d="M146 98h220v316H146z" fill="#fff" rx="12"/><path d="M178 130h156v252H178z" fill="#1e6091"/><circle cx="304" cy="258" r="10" fill="#fff"/><path d="M206 185h96M206 220h72M206 300h96M206 335h72" stroke="#fff" stroke-width="13" stroke-linecap="round"/><path d="m184 390 42 35 100-105" fill="none" stroke="#36c477" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a6"/><stop offset=".48" stop-color="#f4c84f"/><stop offset="1" stop-color="#d99a19"/></linearGradient></defs>
+<rect width="512" height="512" rx="108" fill="#061b38"/>
+<path d="M118 246V157l68-48 68 48v89M186 109V66l70-48 70 48v180M324 246V157l68-48 68 48v89" fill="none" stroke="url(#gold)" stroke-width="20" stroke-linejoin="round"/>
+<path d="M42 273Q256 151 470 273Q256 221 42 273Z" fill="url(#gold)"/>
+<text x="256" y="365" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="112" font-weight="900" font-style="italic" letter-spacing="-5" fill="#fff">ENEZ</text>
+<path d="M105 407Q256 474 407 407" fill="none" stroke="url(#gold)" stroke-width="22" stroke-linecap="round"/>
+</svg>
