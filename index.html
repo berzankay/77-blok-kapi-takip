@@ -4,25 +4,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10243a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="77 BLOK"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg"><title>77 BLOK KAPI TAKİP</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  window.OneSignalDeferred.push(async function(OneSignal) {
-    try {
-      await OneSignal.init({
-        appId: "c799f310-e56d-4258-806d-e97b38935c31",
-        serviceWorkerPath: "/77-blok-kapi-takip/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/77-blok-kapi-takip/" }
-      });
-      window.OneSignalInstance = OneSignal;
-      window.OneSignalInitError = null;
-      window.dispatchEvent(new Event("onesignal-ready"));
-    } catch (error) {
-      window.OneSignalInitError = error;
-      console.error("OneSignal başlatılamadı:", error);
-    }
-  });
-</script>
 <style>
 :root{--navy:#10243a;--blue:#1e6091;--bg:#f3f6fa;--green:#16834a;--amber:#b7791f;--red:#c0392b}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:#172333}header{background:var(--navy);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 18px}h1{font-size:21px;margin:0 0 5px}.sub{opacity:.8;font-size:13px}main{max-width:760px;margin:auto;padding:12px 14px 40px}.card{background:#fff;border-radius:15px;padding:15px;margin:12px 0;box-shadow:0 2px 12px #1723330c}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f6f8fb;border-radius:12px;padding:12px 8px;text-align:center}.num{font-size:24px;font-weight:750}.small{font-size:12px;color:#657386}button{border:0;border-radius:10px;padding:12px 14px;background:var(--blue);color:#fff;font-weight:650;font-size:14px;cursor:pointer}.secondary{background:#e8eef5;color:#1b344d}.full{width:100%}input,select{width:100%;padding:12px;border:1px solid #ccd6e0;border-radius:10px;font:inherit;background:#fff;margin:5px 0 12px}label{font-size:13px;font-weight:650;color:#405064}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.groups{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.group,.blockbtn{border:1px solid #dce3eb;background:#f8fafc;color:#172333;text-align:left}.blocklist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.blockbtn{padding:12px 7px}.pill{font-size:11px;border-radius:30px;padding:4px 8px;font-weight:700}.installed{background:#e2f4e9;color:#146b3c;border-color:#49a35c}.partial{background:#fff4d8;color:#805500;border-color:#e3b84e}.never-installed{background:#fff;color:#172333;border-color:#dce3eb}.missing{background:#fff1d6;color:#8b5b08}.fault{background:#fde7e5;color:#a52c24}.record{border:1px solid #e1e7ee;border-radius:12px;padding:12px;margin:9px 0}.muted{color:#6a7787;font-size:13px}.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.status{padding:10px;border-radius:10px;background:#f1f5f9;font-size:13px;margin-top:8px}.error{background:#fff0ef;color:#9b2820}.success{background:#eaf7ef;color:#17683b}.record select{margin:8px 0 0}footer{font-size:11px;color:#758294;text-align:center;padding:16px}
 
@@ -46,7 +27,7 @@
 <section id="app" class="hidden">
 <div class="card"><div class="row"><div><b>Supabase bağlantısı</b><div class="muted">Veriler çevrim içi veritabanından alınır.</div></div><div class="actions"><span id="connbadge" class="pill missing">Bağlı değil</span><button class="secondary" onclick="logout()">Çıkış</button></div></div><div id="connmsg" class="status">Bağlantı hazırlanıyor.</div></div>
 <div id="invitePanel" class="card hidden"><b>👥 WhatsApp ile Davet Et</b><p class="muted">Bağlantı oluşturulur. WhatsApp açılınca rehberinden istediğin kişiyi seçip gönder. Bağlantı 30 gün geçerlidir.</p><button class="full" onclick="sendViewerInvite()">WhatsApp'tan görüntüleme daveti gönder</button><div id="inviteMsg" class="status hidden"></div></div>
-<div id="dashboard" class="hidden"><div class="card" id="notificationsCard"><div class="row"><b>🔔 Bildirimler <span id="notificationCount" class="pill">0</span></b><button type="button" class="secondary" onclick="loadNotifications()">Yenile</button></div><button type="button" class="full" style="margin-top:10px" onclick="enablePushNotifications()">📲 Telefon bildirimlerini aç</button><div class="muted" style="margin-top:6px">iPhone’da bildirim almak için uygulamayı Ana Ekran’a ekleyip buradan izin ver.</div><div id="notificationList" class="muted" style="margin-top:10px">Henüz bildirim yok.</div></div><div class="card"><div class="row"><div><b>Genel durum</b><div class="muted" id="lastsync">Veriler bekleniyor</div></div><button class="secondary" onclick="loadData()">Yenile</button></div><div class="stats" style="margin-top:13px"><div class="stat"><div class="num" id="installed">0</div><div class="small">Takıldı</div></div><div class="stat"><div class="num" id="missing">0</div><div class="small">Eksik</div></div><div class="stat"><div class="num" id="fault">0</div><div class="small">Arızalı</div></div></div></div>
+<div id="dashboard" class="hidden"><div class="card" id="notificationsCard"><div class="row"><button type="button" class="secondary" style="flex:1;text-align:left" onclick="toggleNotificationList()">🔔 Bildirimler <span id="notificationCount" class="pill">0</span></button><button type="button" class="secondary" onclick="loadNotifications()">Yenile</button></div><div id="notificationList" class="hidden" style="margin-top:10px">Henüz bildirim yok.</div></div><div class="card"><div class="row"><div><b>Genel durum</b><div class="muted" id="lastsync">Veriler bekleniyor</div></div><button class="secondary" onclick="loadData()">Yenile</button></div><div class="stats" style="margin-top:13px"><div class="stat"><div class="num" id="installed">0</div><div class="small">Takıldı</div></div><div class="stat"><div class="num" id="missing">0</div><div class="small">Eksik</div></div><div class="stat"><div class="num" id="fault">0</div><div class="small">Arızalı</div></div></div></div>
 <div class="card"><b>Blok durum listeleri</b><div class="groups" style="margin-top:10px">
 <button class="group" onclick="showOverview('partial')">🟡 Takılı ama eksik <span id="partialCount"></span></button>
 <button class="group" onclick="showOverview('faulty')">🔴 Arızalı kapılar <span id="faultyCount"></span></button>
@@ -166,25 +147,6 @@ async function clearApartmentHistory(apartmentId){
  if(error){alert('Daire geçmişi silinemedi: '+error.message);return}
  doorEvents=doorEvents.filter(e=>String(e.apartment_id)!==String(apartmentId));renderRecords();msg('Dairenin tüm geçmişi silindi.','success');
 }
-async function enablePushNotifications(){
- try{
-  let os=window.OneSignalInstance;
-  if(!os && window.OneSignalInitError)throw new Error('OneSignal başlatılamadı: '+(window.OneSignalInitError.message||window.OneSignalInitError));
-  if(!os){
-   await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{window.removeEventListener('onesignal-ready',ready);reject(new Error('Bildirim kütüphanesi zamanında yüklenemedi. Sayfayı yenileyip tekrar dene.'))},10000);
-    function ready(){clearTimeout(timer);window.removeEventListener('onesignal-ready',ready);resolve()}
-    window.addEventListener('onesignal-ready',ready,{once:true});
-   });
-   os=window.OneSignalInstance;
-  }
-  if(!os)throw new Error('Bildirim servisi başlatılamadı.');
-  await os.Notifications.requestPermission();
-  await os.User.PushSubscription.optIn();
-  if(os.User.PushSubscription.optedIn)alert('Bu cihaz bildirimlere kaydedildi.');
-  else alert('Bildirim izni henüz verilmedi. iPhone’da uygulamayı Ana Ekran’dan açıp tekrar dene.');
- }catch(e){alert('Bildirim izni açılamadı: '+(e?.message||e))}
-}
 async function loadNotifications(){
  try{
   if(viewerToken)return renderNotifications();
@@ -194,11 +156,24 @@ async function loadNotifications(){
   notifications=data||[];renderNotifications();
  }catch(e){$('notificationList').textContent='Bildirimler alınamadı: '+e.message}
 }
+function toggleNotificationList(){
+ const list=$('notificationList');if(!list)return;
+ list.classList.toggle('hidden');
+}
 function renderNotifications(){
  const list=$('notificationList'),count=$('notificationCount');if(!list||!count)return;
  count.textContent=String(notifications.length);
  if(!notifications.length){list.textContent='Henüz bildirim yok.';return}
- list.innerHTML=notifications.map(n=>'<div class="record" style="margin:8px 0;padding:12px"><b>'+esc(n.type||'Kapı bildirimi')+' · '+esc(n.block_code||'')+(n.apartment_no?' · Daire '+esc(n.apartment_no):'')+'</b><div class="muted" style="margin-top:5px">'+esc(n.description||'Kapı durumu güncellendi.')+'</div><small class="muted">'+esc(n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'')+'</small></div>').join('');
+ list.innerHTML='';
+ notifications.forEach((n,i)=>{
+  const item=document.createElement('button');item.type='button';item.className='record full secondary';item.style.cssText='display:block;text-align:left;margin:8px 0;padding:12px;background:#f6f8fb;color:#172333';
+  const title=document.createElement('b');title.textContent=(n.type||'Kapı bildirimi')+' · '+(n.block_code||'')+(n.apartment_no?' · Daire '+n.apartment_no:'');
+  const summary=document.createElement('div');summary.className='muted';summary.style.marginTop='5px';summary.textContent=n.description||'Kapı durumu güncellendi.';
+  const date=document.createElement('small');date.className='muted';date.textContent=n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'';
+  const detail=document.createElement('div');detail.className='hidden';detail.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid #dce3eb;white-space:normal;font-weight:400';
+  detail.textContent='Bildirim: '+(n.type||'Kapı bildirimi')+'\nBlok: '+(n.block_code||'Belirtilmemiş')+'\nDaire: '+(n.apartment_no||'Belirtilmemiş')+'\nAçıklama: '+(n.description||'Kapı durumu güncellendi.')+'\nTarih: '+(n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'');
+  item.append(title,summary,date,detail);item.addEventListener('click',()=>detail.classList.toggle('hidden'));list.appendChild(item);
+ });
 }
 async function updateStatus(id,status,description=''){if(currentRole!=='admin'){alert('Görüntüleme yetkiniz var; değişiklik yapamazsınız.');return}try{const {error}=await db.from('apartments').update({door_status:status,fault_description:description.trim()}).eq('id',id);if(error)throw error;const row=rows.find(x=>String(x.id)===String(id));if(row){row.door_status=status;row.fault_description=description.trim();}await loadDoorEvents();renderHome();renderRecords();msg('Kapı durumu ve işlem tarihi kaydedildi.','success')}catch(e){alert('Güncelleme başarısız: '+e.message)}}
 async function loadSpecialDoors(){
