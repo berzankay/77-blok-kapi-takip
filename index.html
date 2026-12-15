@@ -220,7 +220,7 @@ async function updateSpecialDoor(id,status,description){
  const {error}=await db.from('block_special_doors').update({door_status:status,description:description.trim()}).eq('id',id);
  if(error){alert('Kapı kaydedilemedi: '+error.message);return}
  const d=specialDoors.find(x=>String(x.id)===String(id));if(d){d.door_status=status;d.description=description.trim();d.updated_at=new Date().toISOString()}
- renderSpecialDoors();msg('Özel kapı durumu kaydedildi.','success');
+ renderSpecialDoors();await loadNotifications();msg('Özel kapı durumu kaydedildi.','success');
 }
 function applySketchZoom(){$('sketchImage').style.width=(sketchZoom*100)+'%';$('sketchImage').style.transform='none'}
 function openSketch(){sketchZoom=1;applySketchZoom();$('sketchModal').classList.remove('hidden')}
