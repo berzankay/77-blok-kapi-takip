@@ -65,7 +65,7 @@
   <div class="row"><b>B-K Bodrum Kat Kapıları</b><span class="muted" id="basementSummary"></span></div>
   <p class="muted">B-K 1, B-K 2, B-K 3 şeklinde numaralandırılır. Her blok için sayıyı yönetici belirler.</p>
   <div id="basementAdmin" class="hidden"><label>Bu blokta kaç bodrum kapısı var?</label><input id="basementCount" type="number" min="0" max="300" inputmode="numeric" placeholder="Örn. 8"><button type="button" class="full" onclick="setBasementCount()">B-K kapılarını oluştur</button>
-   <div class="actions" style="margin-top:10px"><button type="button" class="secondary" onclick="setAllSpecialDoors('basement','installed')">Hepsini takıldı yap</button><button type="button" class="secondary" onclick="toggleSpecialSelection('basement')">Kapı seç</button></div>
+   <div class="actions" style="margin-top:10px"><button type="button" class="secondary" onclick="setAllSpecialDoors('basement','installed')">Hepsini takıldı yap</button><button type="button" class="secondary" onclick="toggleSpecialSelection('basement')">Kapı seç</button><button type="button" class="secondary" style="background:#fee2e2;color:#991b1b" onclick="deleteAllSpecialDoors('basement')">Tümünü sil</button></div>
    <div id="basementBulk" class="hidden" style="margin-top:8px"><div class="row"><select id="basementBulkStatus"><option value="installed">Takıldı</option><option value="missing">Eksik</option><option value="faulty">Arızalı</option></select><button type="button" class="secondary" onclick="selectAllSpecialDoors('basement',true)">Tümünü seç</button><button type="button" class="secondary" onclick="selectAllSpecialDoors('basement',false)">Seçimi kaldır</button></div><button type="button" class="full" onclick="saveSelectedSpecialDoors('basement')">Seçilenleri kaydet</button></div>
   </div>
   <div id="basementDoors"></div>
@@ -73,7 +73,7 @@
  <div id="servicePanel" class="hidden" style="margin-top:12px">
   <div class="row"><b>Blok S-K Servis Kapıları</b><span class="muted" id="serviceSummary"></span></div>
   <p class="muted">Her blokta 5 servis kapısı bulunur: S-K 1, S-K 2, S-K 3, S-K 4, S-K 5.</p>
-  <div id="serviceAdmin" class="hidden"><div class="actions"><button type="button" class="secondary" onclick="setAllSpecialDoors('service','installed')">Hepsini takıldı yap</button><button type="button" class="secondary" onclick="toggleSpecialSelection('service')">Kapı seç</button></div>
+  <div id="serviceAdmin" class="hidden"><div class="actions"><button type="button" class="secondary" onclick="setAllSpecialDoors('service','installed')">Hepsini takıldı yap</button><button type="button" class="secondary" onclick="toggleSpecialSelection('service')">Kapı seç</button><button type="button" class="secondary" style="background:#fee2e2;color:#991b1b" onclick="deleteAllSpecialDoors('service')">Tümünü sil</button></div>
    <div id="serviceBulk" class="hidden" style="margin-top:8px"><div class="row"><select id="serviceBulkStatus"><option value="installed">Takıldı</option><option value="missing">Eksik</option><option value="faulty">Arızalı</option></select><button type="button" class="secondary" onclick="selectAllSpecialDoors('service',true)">Tümünü seç</button><button type="button" class="secondary" onclick="selectAllSpecialDoors('service',false)">Seçimi kaldır</button></div><button type="button" class="full" onclick="saveSelectedSpecialDoors('service')">Seçilenleri kaydet</button></div></div>
   <div id="serviceDoors"></div>
  </div>
@@ -292,6 +292,17 @@ async function setBasementCount(){
  if(!missing.length){msg('B-K kapı sayısı zaten kayıtlı.','success');return}
  const {error}=await db.from('block_special_doors').insert(missing);if(error){alert('B-K kapıları oluşturulamadı: '+error.message);return}
  await loadSpecialDoors();renderSpecialDoors();msg(missing.length+' yeni B-K kapısı oluşturuldu.','success');
+}
+async function deleteAllSpecialDoors(type){
+ if(currentRole!=='admin')return;
+ const items=specialDoors.filter(d=>d.block_code===currentBlock&&d.door_type===type);
+ if(!items.length){msg('Silinecek kapı bulunamadı.','success');return}
+ const name=type==='basement'?'bodrum':'servis';
+ if(!confirm('Bu bloktaki '+items.length+' '+name+' kapısının TAMAMI kalıcı olarak silinsin mi? Bu işlem geri alınamaz.'))return;
+ const ids=items.map(d=>d.id);
+ const {error}=await db.from('block_special_doors').delete().in('id',ids);
+ if(error){alert('Kapılar silinemedi: '+error.message);return}
+ await loadSpecialDoors();renderSpecialDoors();await loadNotifications();msg(items.length+' kapı silindi.','success');
 }
 async function deleteSpecialDoor(id,label){
  if(currentRole!=='admin')return;
