@@ -62,7 +62,7 @@
 <div id="blockview" class="hidden"><div class="row"><button class="secondary" onclick="backFromBlock()">← Bloklar</button><h3 id="btitle"></h3></div><div class="card"><div class="stats"><div class="stat"><div class="num" id="binstalled">0</div><div class="small">Takıldı</div></div><div class="stat"><div class="num" id="bmissing">0</div><div class="small">Eksik</div></div><div class="stat"><div class="num" id="bfault">0</div><div class="small">Arızalı</div></div></div></div><div id="specialBlockSummary" class="card hidden"><b id="specialBlockTitle"></b><div class="stats" style="margin-top:10px"><div class="stat"><div class="num" id="spInstalled">0</div><div class="small">Takıldı</div></div><div class="stat"><div class="num" id="spMissing">0</div><div class="small">Eksik</div></div><div class="stat"><div class="num" id="spFaulty">0</div><div class="small">Arızalı</div></div></div></div><div class="card">
  <b id="blockSpecialHeading">Blok özel kapı takip</b>
  <div id="basementPanel" style="margin-top:12px">
-  <div class="row"><b>B-K Bodrum Kat Kapıları</b><span class="muted" id="basementSummary"></span></div>
+  <div class="row"><b>Bodrum Kat Kapıları</b><span class="muted" id="basementSummary"></span></div>
   <p class="muted">B-K 1, B-K 2, B-K 3 şeklinde numaralandırılır. Her blok için sayıyı yönetici belirler.</p>
   <div id="basementAdmin" class="hidden"><label>Bu blokta kaç bodrum kapısı var?</label><input id="basementCount" type="number" min="0" max="300" inputmode="numeric" placeholder="Örn. 8"><button type="button" class="full" onclick="setBasementCount()">B-K kapılarını oluştur</button>
    <div class="actions" style="margin-top:10px"><button type="button" class="secondary" onclick="setAllSpecialDoors('basement','installed')">Hepsini takıldı yap</button><button type="button" class="secondary" onclick="toggleSpecialSelection('basement')">Kapı seç</button><button type="button" class="secondary" style="background:#fee2e2;color:#991b1b" onclick="deleteAllSpecialDoors('basement')">Tümünü sil</button></div>
@@ -269,7 +269,7 @@ function renderSpecialDoors(){
  const basement=list.filter(d=>d.door_type==='basement').sort((a,b)=>a.door_number-b.door_number);
  const service=list.filter(d=>d.door_type==='service').sort((a,b)=>a.door_number-b.door_number);
  const counts=a=>({installed:a.filter(x=>x.door_status==='installed').length,missing:a.filter(x=>x.door_status==='missing').length,faulty:a.filter(x=>x.door_status==='faulty').length});
- const bc=counts(basement),sc=counts(service);const chosen=specialMode==='service'?service:basement,cc=counts(chosen);$('spInstalled').textContent=cc.installed;$('spMissing').textContent=cc.missing;$('spFaulty').textContent=cc.faulty;$('specialBlockTitle').textContent=(specialMode==='service'?'S-K':'B-K')+' · '+currentBlock+' genel durumu';
+ const bc=counts(basement),sc=counts(service);const chosen=specialMode==='service'?service:basement,cc=counts(chosen);$('spInstalled').textContent=cc.installed;$('spMissing').textContent=cc.missing;$('spFaulty').textContent=cc.faulty;$('specialBlockTitle').textContent=(specialMode==='service'?'Servis Kapıları':'Bodrum Kapıları')+' · '+currentBlock+' genel durumu';
  $('basementSummary').textContent=basement.length+' kapı · '+bc.installed+' takıldı';
  $('serviceSummary').textContent=service.length+' kapı · '+sc.installed+' takıldı';
  $('basementAdmin').classList.toggle('hidden',currentRole!=='admin');$('serviceAdmin').classList.toggle('hidden',currentRole!=='admin');
