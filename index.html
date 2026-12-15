@@ -149,8 +149,6 @@ function showSpecialTab(tab){
  currentSpecialTab=tab;
  $('basementPanel').classList.toggle('hidden',tab!=='basement');
  $('servicePanel').classList.toggle('hidden',tab!=='service');
- $('tabBasement').classList.toggle('special-tabs-active',tab==='basement');
- $('tabService').classList.toggle('special-tabs-active',tab==='service');
 }
 function specialStatusLabel(s){return s==='installed'?'Takıldı':s==='faulty'?'Arızalı':'Eksik'}
 function renderSpecialDoors(){
