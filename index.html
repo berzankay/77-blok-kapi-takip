@@ -8,12 +8,19 @@
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   window.OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.init({
-      appId: "c799f310-e56d-4258-806d-e97b38935c31",
-      serviceWorkerPath: "77-blok-kapi-takip/OneSignalSDKWorker.js",
-      serviceWorkerParam: { scope: "/77-blok-kapi-takip/" }
-    });
-    window.OneSignalInstance = OneSignal;
+    try {
+      await OneSignal.init({
+        appId: "c799f310-e56d-4258-806d-e97b38935c31",
+        serviceWorkerPath: "/77-blok-kapi-takip/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/77-blok-kapi-takip/" }
+      });
+      window.OneSignalInstance = OneSignal;
+      window.OneSignalInitError = null;
+      window.dispatchEvent(new Event("onesignal-ready"));
+    } catch (error) {
+      window.OneSignalInitError = error;
+      console.error("OneSignal başlatılamadı:", error);
+    }
   });
 </script>
 <style>
@@ -160,9 +167,18 @@ async function clearApartmentHistory(apartmentId){
  doorEvents=doorEvents.filter(e=>String(e.apartment_id)!==String(apartmentId));renderRecords();msg('Dairenin tüm geçmişi silindi.','success');
 }
 async function enablePushNotifications(){
- const os=window.OneSignalInstance;
- if(!os){alert('Bildirim sistemi henüz yüklenmedi. Sayfayı yenileyip tekrar dene.');return}
  try{
+  let os=window.OneSignalInstance;
+  if(!os && window.OneSignalInitError)throw new Error('OneSignal başlatılamadı: '+(window.OneSignalInitError.message||window.OneSignalInitError));
+  if(!os){
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{window.removeEventListener('onesignal-ready',ready);reject(new Error('Bildirim kütüphanesi zamanında yüklenemedi. Sayfayı yenileyip tekrar dene.'))},10000);
+    function ready(){clearTimeout(timer);window.removeEventListener('onesignal-ready',ready);resolve()}
+    window.addEventListener('onesignal-ready',ready,{once:true});
+   });
+   os=window.OneSignalInstance;
+  }
+  if(!os)throw new Error('Bildirim servisi başlatılamadı.');
   await os.Notifications.requestPermission();
   await os.User.PushSubscription.optIn();
   if(os.User.PushSubscription.optedIn)alert('Bu cihaz bildirimlere kaydedildi.');
