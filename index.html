@@ -34,7 +34,7 @@
 <section id="login" class="card"><h2>Güvenli giriş</h2><p class="muted">Davut ve Zekeriya için kendi Supabase hesap bilgileriyle giriş yapılır.</p>
 <label>E-posta</label><input id="email" type="email" autocomplete="username" placeholder="E-posta adresiniz">
 <label>Supabase hesap şifresi</label><input id="password" type="password" autocomplete="current-password" placeholder="Hesap şifreniz">
-<button class="full" onclick="login()">Giriş yap</button><p id="loginerr" class="muted"></p></section>
+<button id="loginButton" class="full" type="button">Giriş yap</button><p id="loginerr" class="muted"></p></section>
 <section id="app" class="hidden">
 <div class="card"><div class="row"><div><b>Supabase bağlantısı</b><div class="muted">Veriler çevrim içi veritabanından alınır.</div></div><div class="actions"><span id="connbadge" class="pill missing">Bağlı değil</span><button class="secondary" onclick="logout()">Çıkış</button></div></div><div id="connmsg" class="status">Bağlantı hazırlanıyor.</div></div>
 <div id="invitePanel" class="card hidden"><b>👥 WhatsApp ile Davet Et</b><p class="muted">Bağlantı oluşturulur. WhatsApp açılınca rehberinden istediğin kişiyi seçip gönder. Bağlantı 30 gün geçerlidir.</p><button class="full" onclick="sendViewerInvite()">WhatsApp'tan görüntüleme daveti gönder</button><div id="inviteMsg" class="status hidden"></div></div>
@@ -235,4 +235,18 @@ async function restoreSavedSession(){
 }
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./app-sw.js',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 restoreSavedSession();
+</script><script>
+(function(){
+ const b=document.getElementById('loginButton'),out=document.getElementById('loginerr');
+ if(!b||!out)return;
+ b.addEventListener('click',async function(){
+  b.disabled=true;b.textContent='Bağlantı kontrol ediliyor...';out.textContent='Giriş isteği gönderiliyor...';
+  try{
+   if(typeof login!=='function')throw new Error('Uygulama kodu yüklenemedi. Sayfayı tamamen yenileyin.');
+   await login();
+   if(!document.getElementById('login').classList.contains('hidden'))b.textContent='Tekrar dene';
+  }catch(e){out.textContent='Giriş başlatılamadı: '+(e?.message||String(e));b.textContent='Tekrar dene'}
+  finally{b.disabled=false}
+ });
+})();
 </script></body></html>
