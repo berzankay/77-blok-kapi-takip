@@ -221,7 +221,7 @@ async function sendAdminInvite(){
   $('adminInviteEmail').value='';
  }catch(e){out.className='status error';out.textContent='Davet gönderilemedi: '+e.message}
 }
-function sendViewerInvite(){
+async function sendViewerInvite(){
  const out=$('inviteMsg');out.classList.remove('hidden','error','success');out.textContent='Davet bağlantısı hazırlanıyor...';
  if(currentRole!=='admin'){out.textContent='Bu işlem yalnızca yöneticiye açıktır.';out.classList.add('error');return}
  try{
