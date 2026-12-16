@@ -521,6 +521,34 @@ async function restoreSavedSession(){
   $('loginerr').textContent='Kayıtlı oturum açılamadı. Lütfen yeniden giriş yapın.';
  }
 }
+// Yeni yayınları otomatik kontrol et; kullanıcı bir alana yazarken sayfayı yenileme.
+(function(){
+ let initialTag='';
+ const pageUrl=location.href.split('#')[0];
+ async function getTag(){
+  try{
+   const response=await fetch(pageUrl,{method:'HEAD',cache:'no-store'});
+   if(!response.ok)return '';
+   return response.headers.get('etag')||response.headers.get('last-modified')||'';
+  }catch(e){return ''}
+ }
+ function safeToReload(){
+  const el=document.activeElement;
+  return !el||!(['INPUT','TEXTAREA','SELECT'].includes(el.tagName));
+ }
+ async function checkPublishedVersion(){
+  const tag=await getTag();
+  if(tag&&initialTag&&tag!==initialTag&&safeToReload()){location.reload();return}
+  if(tag&&!initialTag)initialTag=tag;
+ }
+ checkPublishedVersion();
+ setInterval(checkPublishedVersion,90000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPublishedVersion()});
+ if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('eneZAutoUpdated')){sessionStorage.setItem('eneZAutoUpdated','1');location.reload()}});
+  setInterval(()=>navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{}),60000);
+ }
+})();
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261216-24',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 restoreSavedSession();
 setInterval(()=>{if(!document.hidden&&viewerToken&&!$('inviteRegister').classList.contains('hidden'))checkViewerApproval()},15000);
