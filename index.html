@@ -613,43 +613,4 @@ setInterval(()=>{if(!document.hidden&&$('app')&&!$('app').classList.contains('hi
 $('showCompanyRegister')?.addEventListener('click',()=>{$('companyRegister').classList.remove('hidden');$('login').classList.add('hidden')});
 $('hideCompanyRegister')?.addEventListener('click',()=>{$('companyRegister').classList.add('hidden');$('login').classList.remove('hidden')});
 $('registerCompanyButton')?.addEventListener('click',async()=>{const b=$('registerCompanyButton'),out=$('companyRegisterMsg'),name=$('registerCompanyName').value.trim(),username=$('registerCompanyUsername').value.trim().toLowerCase(),email=$('registerCompanyEmail').value.trim().toLowerCase(),password=$('registerCompanyPassword').value;if(!name||!username||!email||password.length<8){out.textContent='Şirket adı, kullanıcı adı, e-posta ve en az 8 karakterli şifre girin.';return}if(!/^[a-z0-9_-]{3,40}$/.test(username)){out.textContent='Kullanıcı adı 3–40 karakter olmalı; İngilizce harf, rakam, tire veya alt çizgi kullanın.';return}b.disabled=true;b.textContent='Hesap oluşturuluyor...';try{const client=createDbClient();const {data,error}=await client.auth.signUp({email,password,options:{data:{company_name:name,company_username:username}}});if(error)throw error;if(data.session){out.textContent='Şirket hesabı oluşturuldu. Uygulama açılıyor...';location.reload()}else{out.textContent='Kayıt oluşturuldu. E-posta adresinize gelen doğrulama bağlantısını açın. Sonra bu e-posta ve şifreyle giriş yapın.'}}catch(e){out.textContent='Şirket hesabı oluşturulamadı: '+e.message}finally{b.disabled=false;b.textContent='Şirket hesabını oluştur'}});
-</script><script>
-(function(){
- const b=document.getElementById('loginButton'),out=document.getElementById('loginerr');
- if(!b||!out)return;
- b.addEventListener('click',async function(){
-  b.disabled=true;b.textContent='Giriş yapılıyor...';out.textContent='Supabase hesabı doğrulanıyor...';
-  try{
-   if(!window.supabase)throw new Error('Supabase kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.');
-   const email=document.getElementById('email').value.trim().toLowerCase();
-   const password=document.getElementById('password').value;
-   if(!email||!password)throw new Error('E-posta ve hesap şifrenizi girin.');
-   const client=window.supabase.createClient('https://ftcjefjmgpswiiafgnsu.supabase.co','sb_publishable_0ZHKJvVboPclHbR0MPO7Uw_TVgn1YsJ',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-   const {data,error}=await client.auth.signInWithPassword({email,password});
-   if(error)throw error;
-   if(!data.session)throw new Error('Giriş oturumu oluşturulamadı.');
-   out.textContent='Giriş doğrulandı. Uygulama açılıyor...';
-   location.reload();
-  }catch(e){out.textContent='Giriş başarısız: '+(e?.message||String(e));b.textContent='Tekrar dene'}
-  finally{b.disabled=false}
- });
-})();
-</script><script>
-window.addEventListener('load',async function(){
- try{
-  if(pendingInviteToken||!window.supabase)return;
-  db=createDbClient();
-  const {data:{session}}=await db.auth.getSession();
-  if(!session)return;
-  await resolveCompanyMembership(session.user);
-  $('login').classList.add('hidden');
-  $('app').classList.remove('hidden');
-  msg('Oturum doğrulandı. Daire kayıtları yükleniyor...');
-  await loadData();
- }catch(e){
-  if($('loginerr'))$('loginerr').textContent='Oturum açılamadı: '+e.message;
-  if($('app'))$('app').classList.add('hidden');
-  if($('login'))$('login').classList.remove('hidden');
- }
-});
 </script></body></html>
