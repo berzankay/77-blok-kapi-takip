@@ -142,10 +142,10 @@ async function loadData(){msg('Veriler Supabase’den alınıyor...');try{
 }
 async function loadDoorEvents(){
  if(viewerToken)return;
- const {data:{session}}=await db.auth.getSession();if(!session)return;
- const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'history'})});
- const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Kapı geçmişi alınamadı.');
- doorEvents=result.events||[];
+ if(!db)return;
+ const {data,error}=await db.from('door_events').select('id,apartment_id,event_type,description,created_at,previous_status,new_status,apartments!inner(building_id,buildings!inner(organization_id))').order('created_at',{ascending:false});
+ if(error)throw error;
+ doorEvents=(data||[]).map(({apartments,...event})=>event);
 }
 function applyRoleUI(){const isAdmin=currentRole==='admin';$('invitePanel').classList.toggle('hidden',!isAdmin);$('inviteMenuButton').classList.toggle('hidden',!isAdmin);$('usersMenuButton').classList.toggle('hidden',!isAdmin);$('blockManagerMenuButton').classList.toggle('hidden',!isAdmin);$('bulkTools').classList.add('hidden');bulkSelectMode=false;}
 async function registerViewer(){
