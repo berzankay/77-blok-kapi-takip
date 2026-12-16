@@ -1,4 +1,4 @@
-const CACHE='77-blok-shell-v14';
+const CACHE='77-blok-shell-v15';
 const SHELL=['/77-blok-kapi-takip/','/77-blok-kapi-takip/manifest.webmanifest?v=16','/77-blok-kapi-takip/icon.svg?v=16','/77-blok-kapi-takip/apple-touch-icon.png?v=16'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
