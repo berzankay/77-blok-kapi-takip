@@ -203,7 +203,7 @@ async function sendViewerInvite(){
  }catch(e){out.textContent='Davet oluşturulamadı: '+e.message;out.classList.add('error')}
 }
 const caretakerDefinitions=[{block:'GK8',floor:-1},{block:'GK9',floor:-1},{block:'GK14',floor:-1},{block:'GK15',floor:-1},{block:'A3',floor:-2},{block:'A4',floor:-2},{block:'A13',floor:-2},{block:'A14',floor:-2},{block:'A18',floor:-2},{block:'A21',floor:-2}];
-function isCaretakerApartment(r){return caretakerDefinitions.some(x=>String(r.block_code).toUpperCase()===x.block&&Number(r.floor_number)===x.floor&&String(r.apartment_number)==='2')}
+function isCaretakerApartment(r){const apartmentNo=String(r.apartment_number||'').replace(/\\D/g,'');return caretakerDefinitions.some(x=>String(r.block_code||'').trim().toUpperCase()===x.block&&Number(r.floor_number)===x.floor&&apartmentNo==='2')}
 function statusCounts(a){const normal=a.filter(x=>!isCaretakerApartment(x)),faulty=normal.filter(x=>x.door_status==='faulty').length;return {installed:normal.filter(x=>x.door_status==='installed'||x.door_status==='faulty').length,missing:normal.filter(x=>x.door_status==='missing').length,fault:faulty}}
 function refreshStats(){const c=statusCounts(rows);['installed','missing','fault'].forEach(s=>$(s).textContent=c[s])}
 function blockGroupKey(name){const value=String(name||'').trim();const match=value.match(/^([A-Za-z]+)/);return (match?match[1]:value).toUpperCase();}
