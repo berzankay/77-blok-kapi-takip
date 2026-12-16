@@ -591,4 +591,22 @@ $('registerCompanyButton')?.addEventListener('click',async()=>{const b=$('regist
   finally{b.disabled=false}
  });
 })();
+</script><script>
+window.addEventListener('load',async function(){
+ try{
+  if(pendingInviteToken||!window.supabase)return;
+  db=createDbClient();
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)return;
+  await resolveCompanyMembership(session.user);
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  msg('Oturum doğrulandı. Daire kayıtları yükleniyor...');
+  await loadData();
+ }catch(e){
+  if($('loginerr'))$('loginerr').textContent='Oturum açılamadı: '+e.message;
+  if($('app'))$('app').classList.add('hidden');
+  if($('login'))$('login').classList.remove('hidden');
+ }
+});
 </script></body></html>
