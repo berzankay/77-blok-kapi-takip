@@ -607,6 +607,8 @@ async function restoreSavedSession(){
  }
 })();
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261216-25',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+$('loginButton').addEventListener('click',performLogin);
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 restoreSavedSession();
 setInterval(()=>{if(!document.hidden&&viewerToken&&!$('inviteRegister').classList.contains('hidden'))checkViewerApproval()},15000);
 setInterval(()=>{if(!document.hidden&&$('app')&&!$('app').classList.contains('hidden')&&(db||viewerToken))loadNotifications()},30000);
