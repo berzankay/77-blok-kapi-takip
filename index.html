@@ -442,7 +442,7 @@ async function restoreSavedSession(){
   $('loginerr').textContent='Kayıtlı oturum açılamadı. Lütfen yeniden giriş yapın.';
  }
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261215-16',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261216-17',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 restoreSavedSession();
 $('showCompanyRegister')?.addEventListener('click',()=>{$('companyRegister').classList.remove('hidden');$('login').classList.add('hidden')});
 $('hideCompanyRegister')?.addEventListener('click',()=>{$('companyRegister').classList.add('hidden');$('login').classList.remove('hidden')});
