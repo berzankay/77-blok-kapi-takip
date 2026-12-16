@@ -223,7 +223,11 @@ async function clearApartmentHistory(apartmentId){
 }
 async function loadNotifications(){
  try{
-  if(viewerToken)return renderNotifications();
+  if(viewerToken){
+   const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'notifications',token:viewerToken})});
+   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Bildirimler alınamadı.');
+   notifications=result.notifications||[];notificationTotal=notifications.length;renderNotifications();return;
+  }
   if(!db)return;
   const {data,error,count}=await db.from('notifications').select('id,type,block_code,apartment_no,description,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(50);
   if(error)throw error;
@@ -442,8 +446,9 @@ async function restoreSavedSession(){
   $('loginerr').textContent='Kayıtlı oturum açılamadı. Lütfen yeniden giriş yapın.';
  }
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261216-23',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261216-24',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 restoreSavedSession();
+setInterval(()=>{if(!document.hidden&&$('app')&&!$('app').classList.contains('hidden')&&(db||viewerToken))loadNotifications()},30000);
 $('showCompanyRegister')?.addEventListener('click',()=>{$('companyRegister').classList.remove('hidden');$('login').classList.add('hidden')});
 $('hideCompanyRegister')?.addEventListener('click',()=>{$('companyRegister').classList.add('hidden');$('login').classList.remove('hidden')});
 $('registerCompanyButton')?.addEventListener('click',async()=>{const b=$('registerCompanyButton'),out=$('companyRegisterMsg'),name=$('registerCompanyName').value.trim(),username=$('registerCompanyUsername').value.trim().toLowerCase(),email=$('registerCompanyEmail').value.trim().toLowerCase(),password=$('registerCompanyPassword').value;if(!name||!username||!email||password.length<8){out.textContent='Şirket adı, kullanıcı adı, e-posta ve en az 8 karakterli şifre girin.';return}if(!/^[a-z0-9_-]{3,40}$/.test(username)){out.textContent='Kullanıcı adı 3–40 karakter olmalı; İngilizce harf, rakam, tire veya alt çizgi kullanın.';return}b.disabled=true;b.textContent='Hesap oluşturuluyor...';try{const client=createDbClient();const {data,error}=await client.auth.signUp({email,password,options:{data:{company_name:name,company_username:username}}});if(error)throw error;if(data.session){out.textContent='Şirket hesabı oluşturuldu. Uygulama açılıyor...';location.reload()}else{out.textContent='Kayıt oluşturuldu. E-posta adresinize gelen doğrulama bağlantısını açın. Sonra bu e-posta ve şifreyle giriş yapın.'}}catch(e){out.textContent='Şirket hesabı oluşturulamadı: '+e.message}finally{b.disabled=false;b.textContent='Şirket hesabını oluştur'}});
