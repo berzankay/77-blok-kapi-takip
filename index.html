@@ -143,9 +143,9 @@ async function loadData(){msg('Veriler Supabase’den alınıyor...');try{
 async function loadDoorEvents(){
  if(viewerToken)return;
  if(!db)return;
- const {data,error}=await db.from('door_events').select('id,apartment_id,event_type,description,created_at,previous_status,new_status,apartments!inner(building_id,buildings!inner(organization_id))').order('created_at',{ascending:false});
+ const {data,error}=await db.from('door_events').select('id,apartment_id,event_type,description,created_at,previous_status,new_status').order('created_at',{ascending:false});
  if(error)throw error;
- doorEvents=(data||[]).map(({apartments,...event})=>event);
+ doorEvents=data||[];
 }
 function applyRoleUI(){const isAdmin=currentRole==='admin';$('invitePanel').classList.toggle('hidden',!isAdmin);$('inviteMenuButton').classList.toggle('hidden',!isAdmin);$('usersMenuButton').classList.toggle('hidden',!isAdmin);$('blockManagerMenuButton').classList.toggle('hidden',!isAdmin);$('bulkTools').classList.add('hidden');bulkSelectMode=false;}
 async function registerViewer(){
