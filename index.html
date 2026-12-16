@@ -124,7 +124,10 @@ async function logout(){try{if(db)await db.auth.signOut()}catch(e){}db=null;rows
 async function loadData(){msg('Veriler Supabase’den alınıyor...');try{
  if(viewerToken){
   const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'data',token:viewerToken})});
-  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Davet bağlantısı doğrulanamadı.');
+  const result=await response.json();
+  if(response.status===202&&result.status==='pending'){showViewerApproval('pending');return}
+  if(result.status==='rejected'){showViewerApproval('rejected');return}
+  if(!response.ok||!result.success)throw new Error(result.error||'Davet bağlantısı doğrulanamadı.');
   rows=result.rows||[];doorEvents=result.events||[];specialDoors=result.special_doors||[];notifications=result.notifications||[];notificationTotal=notifications.length;currentRole='viewer';applyRoleUI();
  }else{
   if(!db){msg('Önce yönetici hesabıyla giriş yapın.','error');return}
@@ -148,6 +151,31 @@ async function loadDoorEvents(){
  doorEvents=data||[];
 }
 function applyRoleUI(){const isAdmin=currentRole==='admin';$('invitePanel').classList.toggle('hidden',!isAdmin);$('inviteMenuButton').classList.toggle('hidden',!isAdmin);$('usersMenuButton').classList.toggle('hidden',!isAdmin);$('blockManagerMenuButton').classList.toggle('hidden',!isAdmin);$('bulkTools').classList.add('hidden');bulkSelectMode=false;}
+function showViewerApproval(status){
+ $('app').classList.add('hidden');$('login').classList.add('hidden');
+ const panel=$('inviteRegister');panel.classList.remove('hidden');
+ if(status==='rejected'){
+  panel.innerHTML='<h2>Giriş talebin reddedildi</h2><p class="muted">Uygulamaya erişim izni verilmedi. Yeniden davet almak için şirket yöneticisiyle görüş.</p>';
+  return;
+ }
+ panel.innerHTML='<h2>Giriş onayı bekleniyor</h2><p class="muted">Kaydın yöneticiye iletildi. Yönetici onay verene kadar blokları ve daireleri göremezsin.</p><div id="approvalStatusMsg" class="status">Onay durumu kontrol ediliyor...</div><button id="approvalCheckButton" class="full" type="button" onclick="checkViewerApproval()">Durumu kontrol et</button>';
+}
+async function checkViewerApproval(){
+ if(!viewerToken)return;
+ const button=$('approvalCheckButton'),status=$('approvalStatusMsg');
+ if(button){button.disabled=true;button.textContent='Kontrol ediliyor...'}
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'status',token:viewerToken})});
+  const result=await response.json();
+  if(!response.ok||!result.success)throw new Error(result.error||'Onay durumu alınamadı.');
+  if(result.status==='approved'){
+   $('inviteRegister').classList.add('hidden');$('app').classList.remove('hidden');currentRole='viewer';applyRoleUI();await loadData();return;
+  }
+  if(result.status==='rejected'){showViewerApproval('rejected');return}
+  if(status)status.textContent='Yönetici onayı henüz verilmedi. Biraz sonra tekrar kontrol edebilirsin.';
+ }catch(e){if(status)status.textContent='Kontrol yapılamadı: '+e.message}
+ finally{if(button&&document.body.contains(button)){button.disabled=false;button.textContent='Durumu kontrol et'}}
+}
 async function registerViewer(){
  const fullName=$('inviteFullName').value.trim().replace(/\s+/g,' ');
  const out=$('inviteRegisterMsg');out.textContent='';
@@ -158,7 +186,7 @@ async function registerViewer(){
   const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'register',token:pendingInviteToken,full_name:fullName})});
   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Kayıt oluşturulamadı.');
   viewerToken=result.access_token;localStorage.setItem('77_viewer_access',viewerToken);localStorage.removeItem('77_pending_invite');pendingInviteToken='';
-  $('inviteRegister').classList.add('hidden');$('app').classList.remove('hidden');currentRole='viewer';applyRoleUI();msg('Hoş geldiniz. Uygulama açılıyor...');await loadData();
+  showViewerApproval('pending');
  }catch(e){out.textContent=e.message}
 }
 async function sendViewerInvite(){
@@ -247,7 +275,47 @@ function goMenuSpecial(type){closeAppMenu();hideMenuSections();$('specialHub').c
 function goMenuSketch(){closeAppMenu();hideMenuSections();openSketch()}
 function goMenuInvite(){closeAppMenu();if(currentRole!=='admin')return;hideMenuSections();$('inviteSection').classList.remove('hidden');$('inviteSection').scrollIntoView({behavior:'smooth',block:'start'})}
 function goMenuUsers(){closeAppMenu();if(currentRole!=='admin')return;hideMenuSections();$('usersSection').classList.remove('hidden');$('usersSection').scrollIntoView({behavior:'smooth',block:'start'});loadSignedInUsers()}
-async function loadSignedInUsers(){const list=$('signedInUsersList'),out=$('usersMsg');list.innerHTML='<div class="muted">Yükleniyor...</div>';out.classList.add('hidden');if(currentRole!=='admin'){list.innerHTML='<div class="muted">Bu liste yalnızca yöneticiye açıktır.</div>';return}try{const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Yönetici oturumu bulunamadı.');const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'list_users'})});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Kullanıcılar alınamadı.');list.innerHTML='';(result.users||[]).forEach(user=>{const item=document.createElement('div');item.className='block-item';const row=document.createElement('div');row.className='row';const name=document.createElement('b');name.textContent=(user.full_name||'').trim();row.appendChild(name);const status=document.createElement('span');status.className='pill '+(user.is_active?'installed':'fault');status.textContent=user.is_active?'Erişim açık':'Erişim kesildi';row.appendChild(status);item.appendChild(row);const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='8px';if(user.is_active){const revoke=document.createElement('button');revoke.type='button';revoke.className='secondary';revoke.textContent='Erişimi Kes';revoke.addEventListener('click',()=>revokeInvitedUser(user.id,user.full_name));actions.appendChild(revoke)}const remove=document.createElement('button');remove.type='button';remove.textContent='Erişimi Sil';remove.style.background='#fde7e5';remove.style.color='#a52c24';remove.addEventListener('click',()=>deleteInvitedUser(user.id,user.full_name));actions.appendChild(remove);item.appendChild(actions);list.appendChild(item)});if(!list.children.length)list.innerHTML='<div class="muted">Henüz davetli kullanıcı yok.</div>'}catch(e){list.innerHTML='<div class="muted">Liste alınamadı.</div>';out.textContent='Kullanıcılar yüklenemedi: '+e.message;out.classList.remove('hidden','success');out.classList.add('error')}}
+async function loadSignedInUsers(){
+ const list=$('signedInUsersList'),out=$('usersMsg');list.innerHTML='<div class="muted">Yükleniyor...</div>';out.classList.add('hidden');
+ if(currentRole!=='admin'){list.innerHTML='<div class="muted">Bu liste yalnızca yöneticiye açıktır.</div>';return}
+ try{
+  const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Yönetici oturumu bulunamadı.');
+  const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'list_users'})});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Kullanıcılar alınamadı.');
+  list.innerHTML='';
+  (result.users||[]).forEach(user=>{
+   const item=document.createElement('div');item.className='block-item';
+   const row=document.createElement('div');row.className='row';
+   const name=document.createElement('b');name.textContent=(user.full_name||'').trim();row.appendChild(name);
+   const status=document.createElement('span');status.className='pill '+(user.approval_status==='approved'&&user.is_active?'installed':user.approval_status==='pending'?'missing':'fault');
+   status.textContent=user.approval_status==='pending'?'Onay bekliyor':user.approval_status==='rejected'?'Reddedildi':user.is_active?'Onaylandı · Erişim açık':'Erişim kesildi';
+   row.appendChild(status);item.appendChild(row);
+   const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='8px';
+   if(user.approval_status==='pending'){
+    const approve=document.createElement('button');approve.type='button';approve.textContent='Onayla';approve.addEventListener('click',()=>decideInvitedUser(user.id,user.full_name,'approve_user'));actions.appendChild(approve);
+    const reject=document.createElement('button');reject.type='button';reject.className='secondary';reject.textContent='Reddet';reject.addEventListener('click',()=>decideInvitedUser(user.id,user.full_name,'reject_user'));actions.appendChild(reject);
+   }else if(user.is_active){
+    const revoke=document.createElement('button');revoke.type='button';revoke.className='secondary';revoke.textContent='Erişimi Kes';revoke.addEventListener('click',()=>revokeInvitedUser(user.id,user.full_name));actions.appendChild(revoke);
+   }
+   const remove=document.createElement('button');remove.type='button';remove.textContent='Erişimi Sil';remove.style.background='#fde7e5';remove.style.color='#a52c24';remove.addEventListener('click',()=>deleteInvitedUser(user.id,user.full_name));actions.appendChild(remove);
+   item.appendChild(actions);list.appendChild(item);
+  });
+  if(!list.children.length)list.innerHTML='<div class="muted">Henüz davetli kullanıcı yok.</div>';
+ }catch(e){list.innerHTML='<div class="muted">Liste alınamadı.</div>';out.textContent='Kullanıcılar yüklenemedi: '+e.message;out.classList.remove('hidden','success');out.classList.add('error')}
+}
+async function decideInvitedUser(userId,fullName,action){
+ if(currentRole!=='admin')return;
+ const verb=action==='approve_user'?'onaylansın':'reddedilsin';
+ if(!confirm((fullName||'Bu davetli')+' için giriş talebi '+verb+' mı?'))return;
+ const out=$('usersMsg');out.classList.remove('hidden','error','success');out.textContent='İşlem yapılıyor...';
+ try{
+  const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Yönetici oturumu bulunamadı.');
+  const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action,user_id:userId})});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Onay işlemi tamamlanamadı.');
+  out.textContent=action==='approve_user'?'Giriş onayı verildi. Davetli artık uygulamaya girebilir.':'Giriş talebi reddedildi.';out.classList.add('success');
+  await loadSignedInUsers();await loadNotifications();
+ }catch(e){out.textContent=e.message;out.classList.add('error')}
+}
 async function revokeInvitedUser(userId,fullName){if(currentRole!=='admin'||!confirm((fullName||'Bu kullanıcının')+' erişimi kesilsin mi?'))return;const out=$('usersMsg');out.classList.remove('hidden','error','success');out.textContent='Erişim kapatılıyor...';try{const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Yönetici oturumu bulunamadı.');const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'revoke_user',user_id:userId})});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Erişim kesilemedi.');out.textContent='Kullanıcının erişimi kesildi.';out.classList.add('success');await loadSignedInUsers()}catch(e){out.textContent=e.message;out.classList.add('error')}}
 async function deleteInvitedUser(userId,fullName){if(currentRole!=='admin'||!confirm((fullName||'Bu kullanıcının')+' erişimi kalıcı olarak silinsin mi? Bu kişi davetli listesinden kaldırılır ve mevcut erişim anahtarı geçersiz olur.'))return;const out=$('usersMsg');out.classList.remove('hidden','error','success');out.textContent='Erişim siliniyor...';try{const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Yönetici oturumu bulunamadı.');const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'delete_user',user_id:userId})});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Erişim silinemedi.');out.textContent='Kullanıcının erişimi silindi.';out.classList.add('success');await loadSignedInUsers() }catch(e){out.textContent=e.message;out.classList.add('error')}}
 function toggleNotificationList(){
@@ -293,7 +361,7 @@ function renderNotifications(){
  notifications.forEach(n=>{
   const key=String(n.id),isRead=readIds.includes(key);
   const item=document.createElement('div');item.className='record full secondary';item.style.cssText='display:block;text-align:left;margin:8px 0;padding:12px;background:#f6f8fb;color:#172333';
-  const title=document.createElement('b');title.textContent=n.type==='user_joined'?'👤 Yeni davetli katıldı':(n.type||'Kapı bildirimi')+' · '+(n.block_code||'')+(n.apartment_no?' · Oda kapısı '+n.apartment_no:'');
+  const title=document.createElement('b');title.textContent=n.type==='user_joined'?'👤 Yeni giriş onayı talebi':n.type==='user_approved'?'✅ Davetli giriş onayı verildi':n.type==='user_rejected'?'⛔ Davetli giriş talebi reddedildi':(n.type||'Kapı bildirimi')+' · '+(n.block_code||'')+(n.apartment_no?' · Oda kapısı '+n.apartment_no:'');
   const state=document.createElement('span');state.className='pill';state.style.marginLeft='8px';state.textContent=isRead?'Okundu':'Yeni';if(!isRead){state.style.background='#e2f4e9';state.style.color='#146b3c'}
   const summary=document.createElement('div');summary.className='muted';summary.style.marginTop='5px';summary.textContent=n.description||'Kapı durumu güncellendi.';
   const date=document.createElement('small');date.className='muted';date.textContent=n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'';
@@ -448,6 +516,7 @@ async function restoreSavedSession(){
 }
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261216-24',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 restoreSavedSession();
+setInterval(()=>{if(!document.hidden&&viewerToken&&!$('inviteRegister').classList.contains('hidden'))checkViewerApproval()},15000);
 setInterval(()=>{if(!document.hidden&&$('app')&&!$('app').classList.contains('hidden')&&(db||viewerToken))loadNotifications()},30000);
 $('showCompanyRegister')?.addEventListener('click',()=>{$('companyRegister').classList.remove('hidden');$('login').classList.add('hidden')});
 $('hideCompanyRegister')?.addEventListener('click',()=>{$('companyRegister').classList.add('hidden');$('login').classList.remove('hidden')});
