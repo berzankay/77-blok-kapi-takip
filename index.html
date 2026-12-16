@@ -137,7 +137,39 @@ let groups={A:23,C:13,DK:19,GK:15,GB:7};let layoutSettings={},db=null,rows=[],do
 function createDbClient(){return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
 function msg(t,type=''){ $('connmsg').textContent=t;$('connmsg').className='status '+type }
 async function resolveCompanyMembership(user){const {data:membership,error}=await db.from('organization_members').select('organization_id,role,organizations(name)').eq('user_id',user.id).limit(1).single();if(error)throw new Error('Bu kullanıcıya bağlı şirket bulunamadı: '+error.message);currentOrganizationId=membership.organization_id;currentOrganizationName=membership.organizations?.name||'Şirket hesabı';currentRole=['owner','admin'].includes(membership.role)?'admin':'viewer';$('activeCompanyLabel').textContent='🏢 '+currentOrganizationName;applyRoleUI();}
-async function performLogin(){const email=$('email').value.trim().toLowerCase(),password=$('password').value;$('loginerr').textContent='';if(!email||!password){$('loginerr').textContent='E-posta ve hesap şifrenizi girin.';return}if(!window.supabase){$('loginerr').textContent='Supabase kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.';return}try{db=createDbClient();const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.session)throw new Error('Giriş oturumu oluşturulamadı.');await resolveCompanyMembership(data.user);$('login').classList.add('hidden');$('app').classList.remove('hidden');msg('Hesap doğrulandı. Daire kayıtları yükleniyor...');await loadData()}catch(e){$('loginerr').textContent='Giriş başarısız: '+e.message;db=null}}
+async function performLogin(){
+ const email=$('email').value.trim().toLowerCase(),password=$('password').value;
+ const button=$('loginButton');$('loginerr').textContent='';
+ if(!email||!password){$('loginerr').textContent='E-posta ve hesap şifrenizi girin.';return}
+ if(!window.supabase){$('loginerr').textContent='Supabase bağlantısı yüklenemedi.';return}
+ button.disabled=true;button.textContent='Giriş doğrulanıyor...';
+ try{
+  db=createDbClient();
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  if(!data.session||!data.user)throw new Error('Giriş oturumu oluşturulamadı.');
+  button.textContent='Şirket yetkisi kontrol ediliyor...';
+  const membershipResponse=await fetch(SUPABASE_URL+'/rest/v1/organization_members?select=organization_id,role,organizations(name)&user_id=eq.'+encodeURIComponent(data.user.id)+'&limit=1',{
+   headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+data.session.access_token,'Accept':'application/json'}
+  });
+  const memberships=await membershipResponse.json();
+  if(!membershipResponse.ok)throw new Error('Şirket bilgisi alınamadı: '+(memberships.message||membershipResponse.status));
+  if(!Array.isArray(memberships)||!memberships.length)throw new Error('Bu kullanıcıya bağlı şirket bulunamadı.');
+  const membership=memberships[0];
+  currentOrganizationId=membership.organization_id;
+  currentOrganizationName=membership.organizations?.name||'Şirket hesabı';
+  currentRole=['owner','admin'].includes(membership.role)?'admin':'viewer';
+  $('activeCompanyLabel').textContent='🏢 '+currentOrganizationName;
+  applyRoleUI();
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  msg('Giriş başarılı. Daire kayıtları yükleniyor...');
+  button.textContent='Giriş yap';
+  await loadData();
+ }catch(e){
+  $('loginerr').textContent='Giriş tamamlanamadı: '+(e?.message||String(e));
+  $('login').classList.remove('hidden');
+ }finally{button.disabled=false;button.textContent='Giriş yap'}
+}
 async function logout(){try{if(db)await db.auth.signOut()}catch(e){}db=null;rows=[];currentRole='viewer';currentOrganizationId=null;currentOrganizationName='';$('activeCompanyLabel').textContent='';if(viewerToken){localStorage.removeItem('77_viewer_access');viewerToken=''}$('invitePanel').classList.add('hidden');$('app').classList.add('hidden');$('dashboard').classList.add('hidden');$('login').classList.remove('hidden');$('inviteRegister').classList.add('hidden');$('password').value='';$('loginerr').textContent='Oturum kapatıldı.'}
 async function loadData(){msg('Veriler Supabase’den alınıyor...');try{
  if(viewerToken){
