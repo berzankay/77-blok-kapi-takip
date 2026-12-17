@@ -183,7 +183,7 @@ async function loadDoorEvents(){
  if(error)throw error;
  doorEvents=data||[];
 }
-function applyRoleUI(){const isAdmin=currentRole==='admin';$('invitePanel').classList.toggle('hidden',!isAdmin);$('inviteMenuButton').classList.toggle('hidden',!isAdmin);$('adminInviteMenuButton').classList.toggle('hidden',!isAdmin);$('usersMenuButton').classList.toggle('hidden',!isAdmin);$('blockManagerMenuButton').classList.toggle('hidden',!isAdmin);$('bulkTools').classList.add('hidden');bulkSelectMode=false;}
+function applyRoleUI(){const isAdmin=currentRole==='admin';$('companyInviteMenuButton').classList.toggle('hidden',!isAdmin);$('invitePanel').classList.toggle('hidden',!isAdmin);$('inviteMenuButton').classList.toggle('hidden',!isAdmin);$('adminInviteMenuButton').classList.toggle('hidden',!isAdmin);$('usersMenuButton').classList.toggle('hidden',!isAdmin);$('blockManagerMenuButton').classList.toggle('hidden',!isAdmin);$('bulkTools').classList.add('hidden');bulkSelectMode=false;}
 function showViewerApproval(status){
  $('app').classList.add('hidden');$('login').classList.add('hidden');
  const panel=$('inviteRegister');panel.classList.remove('hidden');
