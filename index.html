@@ -283,17 +283,22 @@ async function clearApartmentHistory(apartmentId){
  if(error){alert('Daire geçmişi silinemedi: '+error.message);return}
  doorEvents=doorEvents.filter(e=>String(e.apartment_id)!==String(apartmentId));renderRecords();msg('Dairenin tüm geçmişi silindi.','success');
 }
+let knownNotificationIds=null,notificationAudioContext=null,notificationAudioReady=false;
+function unlockNotificationSound(){try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;notificationAudioContext=notificationAudioContext||new Ctx();if(notificationAudioContext.state==='suspended')notificationAudioContext.resume();notificationAudioReady=true}catch(e){}}
+document.addEventListener('pointerdown',unlockNotificationSound,{once:true});
+function playNotificationSound(){if(!notificationAudioReady||!notificationAudioContext)return;try{const ctx=notificationAudioContext;if(ctx.state==='suspended')ctx.resume();[0,0.19].forEach((offset,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=i?880:660;gain.gain.setValueAtTime(0.0001,ctx.currentTime+offset);gain.gain.exponentialRampToValueAtTime(0.16,ctx.currentTime+offset+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+offset+0.13);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+offset);osc.stop(ctx.currentTime+offset+0.14)})}catch(e){}}
+function checkForNewNotificationSound(items){const ids=(items||[]).map(n=>String(n.id));if(knownNotificationIds===null){knownNotificationIds=new Set(ids);return}const isNew=ids.some(id=>!knownNotificationIds.has(id));knownNotificationIds=new Set(ids);if(isNew)playNotificationSound()}
 async function loadNotifications(){
  try{
   if(viewerToken){
    const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'notifications',token:viewerToken})});
    const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Bildirimler alınamadı.');
-   notifications=result.notifications||[];notificationTotal=notifications.length;renderNotifications();return;
+   notifications=result.notifications||[];notificationTotal=notifications.length;checkForNewNotificationSound(notifications);renderNotifications();return;
   }
   if(!db)return;
   const {data,error,count}=await db.from('notifications').select('id,type,block_code,apartment_no,description,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(50);
   if(error)throw error;
-  notifications=data||[];notificationTotal=count||notifications.length;renderNotifications();
+  notifications=data||[];notificationTotal=count||notifications.length;checkForNewNotificationSound(notifications);renderNotifications();
  }catch(e){$('notificationList').textContent='Bildirimler alınamadı: '+e.message}
 }
 let notificationSelectionMode=false;
