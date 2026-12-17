@@ -149,11 +149,12 @@ async function loadCompanyLogo(){if(!db||!currentOrganizationId)return;const {da
 async function saveCompanyLogo(){const msg=$('companyLogoMsg');if(currentRole!=='admin'){msg.textContent='Logoyu yalnızca şirket yöneticileri değiştirebilir.';return}const logoText=$('companyLogoText').value.trim();if(!logoText){msg.textContent='Şirket adını yazın.';return}const style=$('companyLogoStyle').value;const {error}=await db.from('organizations').update({logo_text:logoText,logo_style:style}).eq('id',currentOrganizationId);if(error){msg.textContent='Logo kaydedilemedi: '+error.message;return}currentOrganizationName=logoText;$('activeCompanyLabel').textContent='🏢 '+logoText;const h=document.querySelector('header h1');if(h)h.textContent='🏢 '+logoText;msg.textContent='Logo şirket hesabına kaydedildi. Tüm yetkililer aynı logoyu görecek.';previewCompanyLogo()}
 function goMenuCompanyInvite(){closeAppMenu();if(currentRole!=='admin')return;hideMenuSections();$('companyInviteSection').classList.remove('hidden');$('companyInviteSection').scrollIntoView({behavior:'smooth',block:'start'})}
 async function loadProjects(){if(!db||!currentOrganizationId){projects=[];return}const {data,error}=await db.from('projects').select('id,name,description,created_at').eq('organization_id',currentOrganizationId).order('created_at',{ascending:true});if(error)throw error;projects=data||[];const sel=$('projectSelect');if(sel){sel.innerHTML='<option value="">Proje seçin</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');sel.value=currentProjectId||''}const count=$('projectCountLabel');if(count)count.textContent=projects.length+' proje';}
-function openProjectManager(force=false){closeAppMenu();$('companyInviteSection')?.classList.add('hidden');$('projectPanel').classList.remove('hidden');$('dashboard').classList.add('hidden');if(force)$('projectPanelMsg').textContent='Başlamak için ilk projenizi oluşturun.';loadProjects().catch(e=>$('projectPanelMsg').textContent='Projeler yüklenemedi: '+e.message)}
+function isEnezCompanyAccount(){return String(currentOrganizationName||'').toLocaleUpperCase('tr-TR').includes('ENEZ')}
+function openProjectManager(force=false){closeAppMenu();$('companyInviteSection')?.classList.add('hidden');if(isEnezCompanyAccount()){$('projectPanel').classList.add('hidden');if(currentProjectId){$('dashboard').classList.remove('hidden');loadData()}else{$('dashboard').classList.remove('hidden');msg('Enez projesi seçilemedi. Proje kaydı kontrol edilmeli.','error')}return}$('projectPanel').classList.remove('hidden');$('dashboard').classList.add('hidden');if(force)$('projectPanelMsg').textContent='Başlamak için ilk projenizi oluşturun.';loadProjects().catch(e=>$('projectPanelMsg').textContent='Projeler yüklenemedi: '+e.message)}
 async function createProject(){if(currentRole!=='admin')return;const name=$('newProjectName').value.trim(),description=$('newProjectDescription').value.trim(),out=$('projectPanelMsg');if(name.length<2){out.textContent='En az 2 karakterli proje adı girin.';return}try{const {data,error}=await db.from('projects').insert({organization_id:currentOrganizationId,created_by:(await db.auth.getUser()).data.user.id,name,description:description||null}).select('id,name,description').single();if(error)throw error;projects.push(data);currentProjectId=data.id;$('newProjectName').value='';$('newProjectDescription').value='';await loadProjects();$('projectSelect').value=currentProjectId;out.textContent='Proje oluşturuldu. Şimdi Blok / Kat / Daire Yönetimi bölümünden bloklarınızı ekleyebilirsiniz.';$('projectPanel').classList.add('hidden');await loadData()}catch(e){out.textContent='Proje oluşturulamadı: '+e.message}}
 async function switchProject(id){if(!id)return;currentProjectId=id;$('projectSelect').value=id;$('projectPanel').classList.add('hidden');await loadData()}
 $('projectSelect')?.addEventListener('change',e=>switchProject(e.target.value));
-async function loadData(){if(!viewerToken&&!currentProjectId){openProjectManager(true);return}msg('Veriler Supabase’den alınıyor...');try{
+async function loadData(){if(!viewerToken&&!currentProjectId){if(db&&currentOrganizationId){await loadProjects();if(projects.length){currentProjectId=projects[0].id}else{openProjectManager(true);return}}else{openProjectManager(true);return}}msg('Veriler Supabase’den alınıyor...');try{
  if(viewerToken){
   const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'data',token:viewerToken})});
   const result=await response.json();
@@ -590,10 +591,14 @@ async function restoreSavedSession(){
   if(error)throw error;
   if(data.session){
    await resolveCompanyMembership(data.session.user);
+   await loadProjects();
+   if(projects.length)currentProjectId=projects[0].id;
    $('login').classList.add('hidden');
    $('app').classList.remove('hidden');
    msg('Kayıtlı oturum bulundu. Daire kayıtları yükleniyor...');
-   await loadData();
+   if(currentProjectId)await loadData();
+   else if(!isEnezCompanyAccount())openProjectManager(true);
+   else{ $('projectPanel').classList.add('hidden'); $('dashboard').classList.remove('hidden'); msg('Enez projesi bulunamadı. Yöneticiyle iletişime geçin.','error'); }
   }else{db=null;}
  }catch(e){
   db=null;
