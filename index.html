@@ -622,7 +622,6 @@ function goGroup(){$('blockview').classList.add('hidden');$('specialHub').classL
 async function logViewerEntry(){if(!viewerToken||sessionStorage.getItem('77_viewer_entry_logged')==='1')return;try{const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'log_viewer_open',token:viewerToken})});const result=await response.json();if(response.ok&&result.success)sessionStorage.setItem('77_viewer_entry_logged','1')}catch(e){console.warn('Giriş kaydı gönderilemedi')}}
 if(/Instagram|FBAN|FBAV|Messenger/i.test(navigator.userAgent)&&!viewerToken&&!pendingInviteToken){$('inAppBrowserHelp')?.classList.remove('hidden');}
 async function restoreSavedSession(){
- if(!window.supabase)return;
  if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');return}
  if(viewerToken){currentRole='viewer';applyRoleUI();$('login').classList.add('hidden');$('app').classList.remove('hidden');msg('Davetli erişimi doğrulanıyor...');await loadData();if(!$('app').classList.contains('hidden'))await logViewerEntry();return}
  try{
@@ -674,7 +673,7 @@ async function restoreSavedSession(){
   setInterval(()=>navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{}),60000);
  }
 })();
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-38',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-39',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
