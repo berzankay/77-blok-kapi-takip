@@ -204,7 +204,7 @@ let deferredViewerInstallPrompt=null;
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredViewerInstallPrompt=event;});
 window.addEventListener('appinstalled',()=>{deferredViewerInstallPrompt=null;const help=$('homeInstallHelp');if(help)help.textContent='Uygulama ana ekranınıza eklendi.';});
 function addViewerToHomeScreen(){
- const help=$('homeInstallHelp');
+ const help=$('homeInstallHelp');if(help)help.classList.remove('hidden');
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
  const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if(isStandalone){if(help)help.textContent='Uygulama zaten ana ekranınızdan açılıyor.';return;}
