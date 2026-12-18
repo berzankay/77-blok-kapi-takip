@@ -136,8 +136,18 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
 <script>
 const SUPABASE_URL='https://ftcjefjmgpswiiafgnsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_0ZHKJvVboPclHbR0MPO7Uw_TVgn1YsJ';
-let activityOwner=false,activityStatsCache=[];let groups={A:23,C:13,DK:19,GK:15,GB:7};let layoutSettings={},db=null,rows=[],projects=[],currentProjectId=null,apartmentMedia=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer',currentOrganizationId=null,currentOrganizationName='';const companyJoinFromUrl=new URLSearchParams(location.search).get('new_company')==='1';const inviteFromUrl=new URLSearchParams(location.search).get('invite')||'';let pendingInviteToken=inviteFromUrl||localStorage.getItem('77_pending_invite')||localStorage.getItem('77_viewer_invite')||'';let viewerToken=localStorage.getItem('77_viewer_access')||'';if(pendingInviteToken)localStorage.removeItem('77_viewer_invite');if(inviteFromUrl){viewerToken='';localStorage.removeItem('77_viewer_access');localStorage.setItem('77_pending_invite',inviteFromUrl);history.replaceState({},document.title,location.pathname)}const $=id=>document.getElementById(id);
+let activityOwner=false,activityStatsCache=[];let groups={A:23,C:13,DK:19,GK:15,GB:7};let layoutSettings={},db=null,rows=[],projects=[],currentProjectId=null,apartmentMedia=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer',currentOrganizationId=null,currentOrganizationName='';const companyJoinFromUrl=new URLSearchParams(location.search).get('new_company')==='1';const inviteFromUrl=new URLSearchParams(location.search).get('invite')||'';const viewerFromUrl=new URLSearchParams(location.search).get('viewer')||'';let pendingInviteToken=inviteFromUrl||localStorage.getItem('77_pending_invite')||localStorage.getItem('77_viewer_invite')||'';let viewerToken=viewerFromUrl||localStorage.getItem('77_viewer_access')||'';if(viewerToken)localStorage.setItem('77_viewer_access',viewerToken);if(pendingInviteToken)localStorage.removeItem('77_viewer_invite');if(inviteFromUrl){viewerToken='';localStorage.removeItem('77_viewer_access');localStorage.setItem('77_pending_invite',inviteFromUrl);history.replaceState({},document.title,location.pathname)}const $=id=>document.getElementById(id);
 function createDbClient(){return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
+function setViewerHomeScreenLaunch(token){
+ if(!token)return;
+ const launchUrl=location.origin+location.pathname+'?viewer='+encodeURIComponent(token);
+ const manifestLink=document.querySelector('link[rel="manifest"]');
+ if(manifestLink){
+  const manifest={id:location.pathname+'?viewer='+encodeURIComponent(token),name:'77 BLOK KAPI TAKİP',short_name:'77 BLOK KAPI TAKİP',start_url:launchUrl,scope:location.origin+location.pathname,display:'standalone',background_color:'#f3f6fa',theme_color:'#10243a',icons:[{src:'/77-blok-kapi-takip/apple-touch-icon.png?v=10',sizes:'180x180',type:'image/png',purpose:'any'},{src:'/77-blok-kapi-takip/icon.svg?v=10',sizes:'any',type:'image/svg+xml',purpose:'any maskable'}]};
+  try{if(window.__viewerManifestUrl)URL.revokeObjectURL(window.__viewerManifestUrl);window.__viewerManifestUrl=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));manifestLink.href=window.__viewerManifestUrl}catch(e){console.warn('Viewer manifest could not be refreshed',e)}
+ }
+}
+if(viewerToken)setViewerHomeScreenLaunch(viewerToken);
 function msg(t,type=''){ $('connmsg').textContent=t;$('connmsg').className='status '+type }
 async function resolveCompanyMembership(user){activityOwner=String(user.email||'').toLowerCase()==='berzankayabeyli@gmail.com';const {data:membership,error}=await db.from('organization_members').select('organization_id,role,organizations(name)').eq('user_id',user.id).limit(1).single();if(error)throw new Error('Bu kullanıcıya bağlı şirket bulunamadı: '+error.message);currentOrganizationId=membership.organization_id;currentOrganizationName=membership.organizations?.name||'Şirket hesabı';await loadCompanyLogo();currentRole=['owner','admin'].includes(membership.role)?'admin':'viewer';$('activeCompanyLabel').textContent='🏢 '+currentOrganizationName;applyRoleUI();}
 async function performLogin(){const button=$('loginButton'),errorBox=$('loginerr');if(button.dataset.busy==='1')return;button.dataset.busy='1';button.disabled=true;button.textContent='Giriş kontrol ediliyor...';errorBox.textContent='';try{const email=$('email').value.trim().toLowerCase(),password=$('password').value;if(!email||!password)throw new Error('E-posta ve hesap şifrenizi girin.');if(!window.supabase)throw new Error('Supabase kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.');db=createDbClient();const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.session)throw new Error('Giriş oturumu oluşturulamadı.');await resolveCompanyMembership(data.user);await loadProjects();$('login').classList.add('hidden');$('app').classList.remove('hidden');if(projects.length){currentProjectId=projects[0].id;await loadData()}else{openProjectManager(true)}}catch(e){errorBox.textContent='Giriş başarısız: '+(e?.message||String(e));db=null}finally{button.dataset.busy='0';button.disabled=false;button.textContent='Giriş yap'}}
@@ -207,6 +217,7 @@ async function checkViewerApproval(){
   const result=await response.json();
   if(!response.ok||!result.success)throw new Error(result.error||'Onay durumu alınamadı.');
   if(result.status==='approved'){
+   setViewerHomeScreenLaunch(viewerToken);
    $('inviteRegister').classList.add('hidden');$('app').classList.remove('hidden');currentRole='viewer';applyRoleUI();await loadData();return;
   }
   if(result.status==='rejected'){showViewerApproval('rejected');return}
@@ -223,7 +234,7 @@ async function registerViewer(){
  try{
   const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'register',token:pendingInviteToken,full_name:fullName})});
   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Kayıt oluşturulamadı.');
-  viewerToken=result.access_token;localStorage.setItem('77_viewer_access',viewerToken);localStorage.removeItem('77_pending_invite');pendingInviteToken='';
+  viewerToken=result.access_token;localStorage.setItem('77_viewer_access',viewerToken);localStorage.removeItem('77_pending_invite');pendingInviteToken='';history.replaceState({},document.title,location.pathname+'?viewer='+encodeURIComponent(viewerToken));setViewerHomeScreenLaunch(viewerToken);
   showViewerApproval('pending');
  }catch(e){out.textContent=e.message}
 }
