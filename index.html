@@ -137,7 +137,7 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
 const SUPABASE_URL='https://ftcjefjmgpswiiafgnsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_0ZHKJvVboPclHbR0MPO7Uw_TVgn1YsJ';
 var specialMode='';let activityOwner=false,activityStatsCache=[];let groups={A:23,C:13,DK:19,GK:15,GB:7};let layoutSettings={},db=null,rows=[],projects=[],currentProjectId=null,apartmentMedia=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer',currentOrganizationId=null,currentOrganizationName='';const companyJoinFromUrl=new URLSearchParams(location.search).get('new_company')==='1';const inviteFromUrl=new URLSearchParams(location.search).get('invite')||'';const viewerFromUrl=new URLSearchParams(location.search).get('viewer')||'';let notificationSelectionMode=false;
-let viewerToken=viewerFromUrl||(inviteFromUrl?'':(localStorage.getItem('77_viewer_access')||''));let pendingInviteToken=inviteFromUrl||(viewerToken?'':(localStorage.getItem('77_pending_invite')||localStorage.getItem('77_viewer_invite')||''));if(inviteFromUrl){localStorage.removeItem('77_viewer_access');localStorage.removeItem('77_pending_invite');}if(viewerToken)localStorage.setItem('77_viewer_access',viewerToken);if(pendingInviteToken)localStorage.removeItem('77_viewer_invite');if(inviteFromUrl&&!viewerToken){localStorage.setItem('77_pending_invite',inviteFromUrl)}else if(inviteFromUrl&&viewerToken){history.replaceState({},document.title,location.pathname+'?viewer='+encodeURIComponent(viewerToken))}const $=id=>document.getElementById(id);
+let viewerToken=viewerFromUrl||(inviteFromUrl?'':(localStorage.getItem('77_viewer_access')||''));let publicViewerMode=false;let pendingInviteToken=inviteFromUrl||(viewerToken?'':(localStorage.getItem('77_pending_invite')||localStorage.getItem('77_viewer_invite')||''));if(inviteFromUrl){localStorage.removeItem('77_viewer_access');localStorage.removeItem('77_pending_invite');}if(viewerToken)localStorage.setItem('77_viewer_access',viewerToken);if(pendingInviteToken)localStorage.removeItem('77_viewer_invite');if(inviteFromUrl&&!viewerToken){localStorage.setItem('77_pending_invite',inviteFromUrl)}else if(inviteFromUrl&&viewerToken){history.replaceState({},document.title,location.pathname+'?viewer='+encodeURIComponent(viewerToken))}const $=id=>document.getElementById(id);
 updateNotificationSoundButton();
 function copyInviteForSafari(){const token=pendingInviteToken||new URLSearchParams(location.search).get('invite')||'';const url=token?location.origin+location.pathname+'?invite='+encodeURIComponent(token):location.href;try{navigator.clipboard.writeText(url).then(()=>{const out=$('inviteRegisterMsg');if(out)out.textContent='Davet bağlantısı kopyalandı. Safari’yi açıp adres çubuğuna yapıştırın.'}).catch(()=>{const out=$('inviteRegisterMsg');if(out)out.textContent='Bağlantıyı kopyalayamadık. Davet linkini Safari’de açmanız gerekiyor.'})}catch(e){const out=$('inviteRegisterMsg');if(out)out.textContent='Davet bağlantısını Safari’de açın.'}}
 function createDbClient(){return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
@@ -170,9 +170,9 @@ function openProjectManager(force=false){closeAppMenu();$('companyInviteSection'
 async function createProject(){if(currentRole!=='admin')return;const name=$('newProjectName').value.trim(),description=$('newProjectDescription').value.trim(),out=$('projectPanelMsg');if(name.length<2){out.textContent='En az 2 karakterli proje adı girin.';return}try{const {data,error}=await db.from('projects').insert({organization_id:currentOrganizationId,created_by:(await db.auth.getUser()).data.user.id,name,description:description||null}).select('id,name,description').single();if(error)throw error;projects.push(data);currentProjectId=data.id;$('newProjectName').value='';$('newProjectDescription').value='';await loadProjects();$('projectSelect').value=currentProjectId;out.textContent='Proje oluşturuldu. Şimdi Blok / Kat / Daire Yönetimi bölümünden bloklarınızı ekleyebilirsiniz.';$('projectPanel').classList.add('hidden');await loadData()}catch(e){out.textContent='Proje oluşturulamadı: '+e.message}}
 async function switchProject(id){if(!id)return;currentProjectId=id;updateAppMenuBrand();$('projectSelect').value=id;$('projectPanel').classList.add('hidden');await loadData()}
 $('projectSelect')?.addEventListener('change',e=>switchProject(e.target.value));
-async function loadData(){if(!viewerToken&&!currentProjectId){if(db&&currentOrganizationId){await loadProjects();if(projects.length){currentProjectId=projects[0].id}else{openProjectManager(true);return}}else{openProjectManager(true);return}}msg('Veriler Supabase’den alınıyor...');try{
- if(viewerToken){
-  const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'data',token:viewerToken})});
+async function loadData(){if(!viewerToken&&!publicViewerMode&&!currentProjectId){if(db&&currentOrganizationId){await loadProjects();if(projects.length){currentProjectId=projects[0].id}else{openProjectManager(true);return}}else{openProjectManager(true);return}}msg('Veriler Supabase’den alınıyor...');try{
+ if(viewerToken||publicViewerMode){
+  const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify(publicViewerMode?{action:'public_data'}:{action:'data',token:viewerToken})});
   const result=await response.json();
   if(response.status===202&&result.status==='pending'){showViewerApproval('pending');return}
   if(result.status==='rejected'){showViewerApproval('rejected');return}
@@ -639,10 +639,11 @@ async function restoreSavedSession(){
    if(currentProjectId)await loadData();
    else if(!isEnezCompanyAccount())openProjectManager(true);
    else{ $('projectPanel').classList.add('hidden'); $('dashboard').classList.remove('hidden'); msg('Enez projesi bulunamadı. Yöneticiyle iletişime geçin.','error'); }
-  }else{db=null;}
+  }else{
+   db=null;publicViewerMode=true;currentRole='viewer';applyRoleUI();$('login').classList.add('hidden');$('app').classList.remove('hidden');msg('Şifresiz görüntüleme açılıyor...');await loadData();
+  }
  }catch(e){
-  db=null;
-  $('loginerr').textContent='Kayıtlı oturum açılamadı. Lütfen yeniden giriş yapın.';
+  db=null;publicViewerMode=true;currentRole='viewer';applyRoleUI();$('login').classList.add('hidden');$('app').classList.remove('hidden');msg('Şifresiz görüntüleme açılıyor...');await loadData();
  }
 }
 // Yeni yayınları otomatik kontrol et; kullanıcı bir alana yazarken sayfayı yenileme.
@@ -673,7 +674,7 @@ async function restoreSavedSession(){
   setInterval(()=>navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{}),60000);
  }
 })();
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-36',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-37',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
