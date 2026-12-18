@@ -474,7 +474,7 @@ function renderNotifications(){
  notifications.forEach(n=>{
   const key=String(n.id),isRead=readIds.includes(key);
   const item=document.createElement('div');item.className='record full secondary';item.style.cssText='display:block;text-align:left;margin:8px 0;padding:12px;background:#f6f8fb;color:#172333';
-  const title=document.createElement('b');title.textContent=n.type==='user_joined'?'👤 Yeni giriş onayı talebi':n.type==='user_approved'?'✅ Davetli giriş onayı verildi':n.type==='user_rejected'?'⛔ Davetli giriş talebi reddedildi':(n.type||'Kapı bildirimi')+' · '+(n.block_code||'')+(n.apartment_no?' · Oda kapısı '+n.apartment_no:'');
+  const title=document.createElement('b');title.textContent=n.type==='user_joined'?'👤 Yeni davetli katıldı':n.type==='user_approved'?'✅ Davetli giriş onayı verildi':n.type==='user_rejected'?'⛔ Davetli giriş talebi reddedildi':(n.type||'Kapı bildirimi')+' · '+(n.block_code||'')+(n.apartment_no?' · Oda kapısı '+n.apartment_no:'');
   const state=document.createElement('span');state.className='pill';state.style.marginLeft='8px';state.textContent=isRead?'Okundu':'Yeni';if(!isRead){state.style.background='#e2f4e9';state.style.color='#146b3c'}
   const summary=document.createElement('div');summary.className='muted';summary.style.marginTop='5px';summary.textContent=n.description||'Kapı durumu güncellendi.';
   const date=document.createElement('small');date.className='muted';date.textContent=n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'';
