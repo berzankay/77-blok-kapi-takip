@@ -205,11 +205,16 @@ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();def
 window.addEventListener('appinstalled',()=>{deferredViewerInstallPrompt=null;const help=$('homeInstallHelp');if(help)help.textContent='Uygulama ana ekranınıza eklendi.';});
 function addViewerToHomeScreen(){
  const help=$('homeInstallHelp');if(help)help.classList.remove('hidden');
+ if(viewerToken){
+  const launchUrl=location.origin+location.pathname+'?viewer='+encodeURIComponent(viewerToken);
+  if(location.href.split('#')[0]!==launchUrl)history.replaceState({},document.title,launchUrl);
+  setViewerHomeScreenLaunch(viewerToken);
+ }
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
  const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if(isStandalone){if(help)help.textContent='Uygulama zaten ana ekranınızdan açılıyor.';return;}
  if(deferredViewerInstallPrompt){deferredViewerInstallPrompt.prompt();deferredViewerInstallPrompt.userChoice.then(choice=>{if(help)help.textContent=choice.outcome==='accepted'?'Uygulama ana ekranınıza ekleniyor.':'İsterseniz daha sonra tekrar ekleyebilirsiniz.';deferredViewerInstallPrompt=null;}).catch(()=>{if(help)help.textContent='Tarayıcı menüsünden “Ana ekrana ekle” seçeneğini kullanın.';});return;}
- if(isIOS){if(help)help.textContent='iPhone’da Safari’nin altındaki Paylaş simgesine (kareden yukarı ok) dokunun. Menüyü aşağı kaydırıp “Ana Ekrana Ekle”yi seçin, ardından “Ekle”ye basın.';}
+ if(isIOS){if(help)help.textContent='ÖNEMLİ: Bu davetli hesabı bu bağlantıya kaydedildi. Şimdi Safari’de Paylaş simgesine dokunun, “Ana Ekrana Ekle”yi seçip Ekle’ye basın. Eski ana ekran simgesini kullanıyorsanız önce silip bu ekrandan yeniden ekleyin.';}
  else{if(help)help.textContent='Tarayıcının ⋮ menüsünü açın ve “Uygulamayı yükle” veya “Ana ekrana ekle” seçeneğine dokunun.';}
 }
 function showViewerApproval(status){
