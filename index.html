@@ -501,7 +501,7 @@ async function loadSpecialDoors(){
  if(error)throw error;
  specialDoors=(data||[]).map(d=>({...d,block_code:d.buildings?.block_code||''}));
 }
-let specialMode='';
+// specialMode is initialized at script start.
 function showSpecialHub(type){
  specialMode=type;$('specialHubContent').classList.remove('hidden');$('hubTabBasement').classList.toggle('special-tabs-active',type==='basement');$('hubTabService').classList.toggle('special-tabs-active',type==='service');
  const all=specialDoors.filter(d=>d.door_type===type),n=s=>all.filter(d=>d.door_status===s).length,total=all.length,ins=n('installed'),mis=n('missing'),fault=n('faulty');
