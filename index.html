@@ -142,13 +142,21 @@ function createDbClient(){return window.supabase.createClient(SUPABASE_URL,SUPAB
 function setViewerHomeScreenLaunch(token){
  if(!token)return;
  const launchUrl=location.origin+location.pathname+'?viewer='+encodeURIComponent(token);
+ if(location.href.split('#')[0]!==launchUrl){
+  history.replaceState({},document.title,launchUrl);
+ }
+ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
  const manifestLink=document.querySelector('link[rel="manifest"]');
- if(manifestLink){
+ if(isIOS){
+  // iOS home-screen apps use the page URL captured at install time.
+  // Remove the generic manifest so it cannot override the viewer-specific launch URL.
+  if(manifestLink)manifestLink.remove();
+ }else if(manifestLink){
   const manifest={id:location.pathname+'?viewer='+encodeURIComponent(token),name:'77 BLOK KAPI TAKİP',short_name:'77 BLOK KAPI TAKİP',start_url:launchUrl,scope:location.origin+location.pathname,display:'standalone',background_color:'#f3f6fa',theme_color:'#10243a',icons:[{src:'/77-blok-kapi-takip/apple-touch-icon.png?v=10',sizes:'180x180',type:'image/png',purpose:'any'},{src:'/77-blok-kapi-takip/icon.svg?v=10',sizes:'any',type:'image/svg+xml',purpose:'any maskable'}]};
   try{if(window.__viewerManifestUrl)URL.revokeObjectURL(window.__viewerManifestUrl);window.__viewerManifestUrl=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));manifestLink.href=window.__viewerManifestUrl}catch(e){console.warn('Viewer manifest could not be refreshed',e)}
  }
 }
-if(viewerToken)setViewerHomeScreenLaunch(viewerToken);
+
 function msg(t,type=''){ $('connmsg').textContent=t;$('connmsg').className='status '+type }
 window.addEventListener('error',event=>{
  console.error('Uygulama başlangıç hatası:',event.error||event.message);
@@ -293,7 +301,7 @@ function addViewerToHomeScreen(){
  const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if(isStandalone){if(help)help.textContent='Uygulama zaten ana ekranınızdan açılıyor.';return;}
  if(deferredViewerInstallPrompt){deferredViewerInstallPrompt.prompt();deferredViewerInstallPrompt.userChoice.then(choice=>{if(help)help.textContent=choice.outcome==='accepted'?'Uygulama ana ekranınıza ekleniyor.':'İsterseniz daha sonra tekrar ekleyebilirsiniz.';deferredViewerInstallPrompt=null;}).catch(()=>{if(help)help.textContent='Tarayıcı menüsünden “Ana ekrana ekle” seçeneğini kullanın.';});return;}
- if(isIOS){if(help)help.textContent='ÖNEMLİ: Bu davetli hesabı bu bağlantıya kaydedildi. Şimdi Safari’de Paylaş simgesine dokunun, “Ana Ekrana Ekle”yi seçip Ekle’ye basın. Eski ana ekran simgesini kullanıyorsanız önce silip bu ekrandan yeniden ekleyin.';}
+ if(isIOS){if(help)help.textContent='Davetli bağlantınız bu telefona özel açılış adresi olarak hazırlandı. Şimdi Safari Paylaş → Ana Ekrana Ekle → Ekle adımlarını izleyin. Daha önce eklediğiniz eski simge şirket girişi açıyorsa onu silip bu yeni adresten tekrar ekleyin.';}
  else{if(help)help.textContent='Tarayıcının ⋮ menüsünü açın ve “Uygulamayı yükle” veya “Ana ekrana ekle” seçeneğine dokunun.';}
 }
 function showViewerApproval(status){
@@ -817,7 +825,7 @@ async function restoreSavedSession(){
   setInterval(()=>navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{}),60000);
  }
 })();
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-38',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-39',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
