@@ -137,7 +137,6 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
 const SUPABASE_URL='https://ftcjefjmgpswiiafgnsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_0ZHKJvVboPclHbR0MPO7Uw_TVgn1YsJ';
 var specialMode='';let activityOwner=false,activityStatsCache=[];let groups={A:23,C:13,DK:19,GK:15,GB:7};let layoutSettings={},db=null,rows=[],projects=[],currentProjectId=null,apartmentMedia=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer',currentOrganizationId=null,currentOrganizationName='',notificationSelectionMode=false;const companyJoinFromUrl=new URLSearchParams(location.search).get('new_company')==='1';const inviteFromUrl=new URLSearchParams(location.search).get('invite')||'';const viewerFromUrl=new URLSearchParams(location.search).get('viewer')||'';let viewerToken=viewerFromUrl||(inviteFromUrl?'':(localStorage.getItem('77_viewer_access')||''));let pendingInviteToken=inviteFromUrl||(viewerToken?'':(localStorage.getItem('77_pending_invite')||localStorage.getItem('77_viewer_invite')||''));if(inviteFromUrl){localStorage.removeItem('77_viewer_access');localStorage.removeItem('77_pending_invite');}if(viewerToken)localStorage.setItem('77_viewer_access',viewerToken);if(pendingInviteToken)localStorage.removeItem('77_viewer_invite');if(inviteFromUrl&&!viewerToken){localStorage.setItem('77_pending_invite',inviteFromUrl)}else if(inviteFromUrl&&viewerToken){history.replaceState({},document.title,location.pathname+'?viewer='+encodeURIComponent(viewerToken))}const $=id=>document.getElementById(id);
-updateNotificationSoundButton();
 function copyInviteForSafari(){const token=pendingInviteToken||new URLSearchParams(location.search).get('invite')||'';const url=token?location.origin+location.pathname+'?invite='+encodeURIComponent(token):location.href;try{navigator.clipboard.writeText(url).then(()=>{const out=$('inviteRegisterMsg');if(out)out.textContent='Davet bağlantısı kopyalandı. Safari’yi açıp adres çubuğuna yapıştırın.'}).catch(()=>{const out=$('inviteRegisterMsg');if(out)out.textContent='Bağlantıyı kopyalayamadık. Davet linkini Safari’de açmanız gerekiyor.'})}catch(e){const out=$('inviteRegisterMsg');if(out)out.textContent='Davet bağlantısını Safari’de açın.'}}
 function createDbClient(){return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
 function setViewerHomeScreenLaunch(token){
@@ -151,6 +150,16 @@ function setViewerHomeScreenLaunch(token){
 }
 if(viewerToken)setViewerHomeScreenLaunch(viewerToken);
 function msg(t,type=''){ $('connmsg').textContent=t;$('connmsg').className='status '+type }
+window.addEventListener('error',event=>{
+ console.error('Uygulama başlangıç hatası:',event.error||event.message);
+ const status=$('connmsg');
+ if(status)msg('Uygulama başlatma hatası: '+(event.message||'Bilinmeyen JavaScript hatası'),'error');
+});
+window.addEventListener('unhandledrejection',event=>{
+ console.error('Uygulama beklenmeyen işlem hatası:',event.reason);
+ const status=$('connmsg');
+ if(status)msg('Bağlantı işlemi tamamlanamadı: '+(event.reason?.message||String(event.reason)),'error');
+});
 async function resolveCompanyMembership(user){activityOwner=String(user.email||'').toLowerCase()==='berzankayabeyli@gmail.com';const {data:membership,error}=await db.from('organization_members').select('organization_id,role,organizations(name)').eq('user_id',user.id).limit(1).single();if(error)throw new Error('Bu kullanıcıya bağlı şirket bulunamadı: '+error.message);currentOrganizationId=membership.organization_id;currentOrganizationName=membership.organizations?.name||'Şirket hesabı';await loadCompanyLogo();currentRole=['owner','admin'].includes(membership.role)?'admin':'viewer';$('activeCompanyLabel').textContent='🏢 '+currentOrganizationName;applyRoleUI();}
 async function performLogin(){const button=$('loginButton'),errorBox=$('loginerr');if(button.dataset.busy==='1')return;button.dataset.busy='1';button.disabled=true;button.textContent='Giriş kontrol ediliyor...';errorBox.textContent='';try{const email=$('email').value.trim().toLowerCase(),password=$('password').value;if(!email||!password)throw new Error('E-posta ve hesap şifrenizi girin.');if(!window.supabase)throw new Error('Supabase kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.');db=createDbClient();const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.session)throw new Error('Giriş oturumu oluşturulamadı.');await resolveCompanyMembership(data.user);await loadProjects();$('login').classList.add('hidden');$('app').classList.remove('hidden');if(projects.length){currentProjectId=projects[0].id;await loadData()}else{openProjectManager(true)}}catch(e){errorBox.textContent='Giriş başarısız: '+(e?.message||String(e));db=null}finally{button.dataset.busy='0';button.disabled=false;button.textContent='Giriş yap'}}
 async function logout(){try{if(db)await db.auth.signOut()}catch(e){}db=null;rows=[];projects=[];currentProjectId=null;currentRole='viewer';currentOrganizationId=null;currentOrganizationName='';activityOwner=false;activityStatsCache=[];$('activeCompanyLabel').textContent='';if(viewerToken){localStorage.removeItem('77_viewer_access');viewerToken=''}$('invitePanel').classList.add('hidden');$('app').classList.add('hidden');$('dashboard').classList.add('hidden');$('login').classList.remove('hidden');$('inviteRegister').classList.add('hidden');$('password').value='';$('loginerr').textContent='Oturum kapatıldı.'}
@@ -406,6 +415,7 @@ async function clearApartmentHistory(apartmentId){
 let knownNotificationIds=null,notificationAudioContext=null,notificationAudioReady=false;
 let notificationSoundEnabled=localStorage.getItem('77_notification_sound')!=='off';
 function updateNotificationSoundButton(){const b=$('notificationSoundMenuButton');if(b)b.innerHTML=(notificationSoundEnabled?'🔔':'🔕')+' <span>Sesli Bildirim: '+(notificationSoundEnabled?'Açık':'Kapalı')+'</span>';}
+updateNotificationSoundButton();
 function toggleNotificationSound(){notificationSoundEnabled=!notificationSoundEnabled;localStorage.setItem('77_notification_sound',notificationSoundEnabled?'on':'off');unlockNotificationSound();updateNotificationSoundButton();if(notificationSoundEnabled)playNotificationSound();}
 function unlockNotificationSound(){try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;notificationAudioContext=notificationAudioContext||new Ctx();if(notificationAudioContext.state==='suspended')notificationAudioContext.resume();notificationAudioReady=true}catch(e){}}
 document.addEventListener('pointerdown',unlockNotificationSound,{once:true});
@@ -807,7 +817,7 @@ async function restoreSavedSession(){
   setInterval(()=>navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{}),60000);
  }
 })();
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-37',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-38',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
