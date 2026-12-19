@@ -704,12 +704,43 @@ function goGroup(){$('blockview').classList.add('hidden');$('specialHub').classL
 async function logViewerEntry(){if(!viewerToken||sessionStorage.getItem('77_viewer_entry_logged')==='1')return;try{const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'log_viewer_open',token:viewerToken})});const result=await response.json();if(response.ok&&result.success)sessionStorage.setItem('77_viewer_entry_logged','1')}catch(e){console.warn('Giriş kaydı gönderilemedi')}}
 if(/Instagram|FBAN|FBAV|Messenger/i.test(navigator.userAgent)&&!viewerToken&&!pendingInviteToken){$('inAppBrowserHelp')?.classList.remove('hidden');}
 async function restoreSavedSession(){
- if(!window.supabase)return;
+ if(!window.supabase){
+  $('connbadge').textContent='Kütüphane yüklenemedi';
+  $('connbadge').className='pill fault';
+  msg('Supabase bağlantı kütüphanesi hazır değil. Otomatik tekrar denenecek.','error');
+  return;
+ }
  if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');return}
- if(viewerToken){currentRole='viewer';applyRoleUI();$('login').classList.add('hidden');$('app').classList.remove('hidden');msg('Davetli erişimi doğrulanıyor...');await loadData();if(!$('app').classList.contains('hidden'))await logViewerEntry();return}
+ if(viewerToken){
+  currentRole='viewer';applyRoleUI();$('login').classList.add('hidden');$('app').classList.remove('hidden');
+  msg('Davetli erişimi doğrulanıyor...');await loadData();
+  if(!$('app').classList.contains('hidden'))await logViewerEntry();
+  return;
+ }
  try{
   db=createDbClient();
-  const {data,error}=await db.auth.getSession();
+  msg('Supabase sunucusu kontrol ediliyor...');
+  $('connbadge').textContent='Sunucu kontrol ediliyor';
+  $('connbadge').className='pill partial';
+  let serverReachable=false;
+  try{
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),8000);
+   const health=await fetch(SUPABASE_URL+'/auth/v1/health',{method:'GET',headers:{'apikey':SUPABASE_KEY},cache:'no-store',signal:controller.signal});
+   clearTimeout(timer);
+   serverReachable=health.ok;
+   if(!health.ok)console.warn('Supabase health yanıtı:',health.status);
+  }catch(healthError){console.warn('Supabase health kontrolü:',healthError)}
+  if(serverReachable){
+   $('connbadge').textContent='Sunucuya ulaşıldı';
+   $('connbadge').className='pill installed';
+   msg('Supabase sunucusu yanıt verdi. Hesap oturumu kontrol ediliyor...','success');
+  }
+  const sessionResult=await Promise.race([
+   db.auth.getSession(),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Oturum kontrolü zaman aşımına uğradı.')),10000))
+  ]);
+  const {data,error}=sessionResult;
   if(error)throw error;
   if(data.session){
    await resolveCompanyMembership(data.session.user);
@@ -717,14 +748,35 @@ async function restoreSavedSession(){
    if(projects.length)currentProjectId=projects[0].id;
    $('login').classList.add('hidden');
    $('app').classList.remove('hidden');
-   msg('Kayıtlı oturum bulundu. Daire kayıtları yükleniyor...');
+   msg('Oturum bulundu. Proje verileri yükleniyor...');
    if(currentProjectId)await loadData();
    else if(!isEnezCompanyAccount())openProjectManager(true);
-   else{ $('projectPanel').classList.add('hidden'); $('dashboard').classList.remove('hidden'); msg('Enez projesi bulunamadı. Yöneticiyle iletişime geçin.','error'); }
-  }else{db=null;}
+   else{$('projectPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');msg('Enez projesi bulunamadı. Yöneticiyle iletişime geçin.','error');}
+  }else{
+   db=null;
+   $('app').classList.add('hidden');
+   $('dashboard').classList.add('hidden');
+   $('login').classList.remove('hidden');
+   if(serverReachable){
+    $('connbadge').textContent='Sunucuya bağlı';
+    $('connbadge').className='pill installed';
+    msg('Supabase bağlantısı hazır. Devam etmek için hesabınıza giriş yapın.','success');
+   }else{
+    $('connbadge').textContent='Oturum gerekli';
+    $('connbadge').className='pill partial';
+    msg('Kayıtlı oturum bulunamadı. E-posta ve şifrenizle giriş yapın.','error');
+   }
+  }
  }catch(e){
+  console.error('Kayıtlı oturum / Supabase bağlantı hatası:',e);
   db=null;
-  $('loginerr').textContent='Kayıtlı oturum açılamadı. Lütfen yeniden giriş yapın.';
+  $('app').classList.add('hidden');
+  $('dashboard').classList.add('hidden');
+  $('login').classList.remove('hidden');
+  $('connbadge').textContent='Bağlantı hatası';
+  $('connbadge').className='pill fault';
+  msg('Supabase bağlantısı tamamlanamadı: '+(e?.message||String(e)), 'error');
+  $('loginerr').textContent='Bağlantı kontrolü: '+(e?.message||String(e));
  }
 }
 // Yeni yayınları otomatik kontrol et; kullanıcı bir alana yazarken sayfayı yenileme.
@@ -755,7 +807,7 @@ async function restoreSavedSession(){
   setInterval(()=>navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{}),60000);
  }
 })();
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-36',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-37',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
