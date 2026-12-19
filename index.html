@@ -339,8 +339,17 @@ async function registerViewer(){
  try{
   const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'register',token:pendingInviteToken,full_name:fullName})});
   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Kayıt oluşturulamadı.');
-  viewerToken=result.access_token;localStorage.setItem('77_viewer_access',viewerToken);localStorage.removeItem('77_pending_invite');pendingInviteToken='';history.replaceState({},document.title,location.pathname+'?viewer='+encodeURIComponent(viewerToken));setViewerHomeScreenLaunch(viewerToken);
-  $('inviteRegister').classList.add('hidden');$('app').classList.remove('hidden');currentRole='viewer';applyRoleUI();await loadData();await logViewerEntry();
+  if(!result.access_token)throw new Error('Davet erişim kodu oluşturulamadı. Lütfen davet bağlantısını yeniden açın.');
+  viewerToken=result.access_token;
+  localStorage.setItem('77_viewer_access',viewerToken);
+  localStorage.removeItem('77_pending_invite');
+  pendingInviteToken='';
+  const viewerLaunchUrl=location.origin+location.pathname+'?viewer='+encodeURIComponent(viewerToken);
+  // Use a real navigation, not only history.replaceState: iOS Add to Home Screen
+  // must capture the viewer-specific launch URL for the standalone app.
+  out.textContent='Davetli erişimin hazır. Uygulama kişisel davet adresinle açılıyor...';
+  location.replace(viewerLaunchUrl);
+  return;
  }catch(e){out.textContent=e.message}
 }
 async function goMenuAdminInvite(){closeAppMenu();if(currentRole!=='admin')return;hideMenuSections();$('adminInviteSection').classList.remove('hidden');$('adminInviteSection').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -825,7 +834,7 @@ async function restoreSavedSession(){
   setInterval(()=>navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{}),60000);
  }
 })();
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-39',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-40',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
