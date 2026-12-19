@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10243a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="77 BLOK KAPI TAKİP"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="./manifest.webmanifest?v=16"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=16"><link rel="icon" type="image/svg+xml" href="./icon.svg?v=16"><title>77 BLOK KAPI TAKİP</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';"></script>
 <style>
 :root{--navy:#10243a;--blue:#1e6091;--bg:#f3f6fa;--green:#16834a;--amber:#b7791f;--red:#c0392b}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:#172333}header{background:var(--navy);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 18px}h1{font-size:21px;margin:0 0 5px}.sub{opacity:.8;font-size:13px}main{max-width:760px;margin:auto;padding:12px 14px 40px}.card{background:#fff;border-radius:15px;padding:15px;margin:12px 0;box-shadow:0 2px 12px #1723330c}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f6f8fb;border-radius:12px;padding:12px 8px;text-align:center}.num{font-size:24px;font-weight:750}.small{font-size:12px;color:#657386}button{border:0;border-radius:10px;padding:12px 14px;background:var(--blue);color:#fff;font-weight:650;font-size:14px;cursor:pointer}.secondary{background:#e8eef5;color:#1b344d}.full{width:100%}input,select{width:100%;padding:12px;border:1px solid #ccd6e0;border-radius:10px;font:inherit;background:#fff;margin:5px 0 12px}label{font-size:13px;font-weight:650;color:#405064}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.groups{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.group,.blockbtn{border:1px solid #dce3eb;background:#f8fafc;color:#172333;text-align:left}.blocklist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.blockbtn{padding:12px 7px}.overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.overview-tile{width:100%;min-height:92px;margin:0!important;padding:14px 10px;border:1.5px solid #dce3eb;border-radius:14px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;white-space:normal}.overview-tile strong{font-size:17px}.overview-tile span{font-size:13px;font-weight:650}.overview-tile.installed{background:#e2f4e9;color:#146b3c;border-color:#49a35c}.overview-tile.partial{background:#fff4d8;color:#805500;border-color:#e3b84e}.overview-tile.never-installed{background:#f1f3f5;color:#59636f;border-color:#d5d9de}.overview-tile.fault-tile{background:#fff0ef;color:#9f3028;border-color:#e9aaa5;min-height:132px}.overview-tile.fault-tile .fault-tile-icon{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#f8d9d6;color:#a52c24;font-size:18px;line-height:1}.overview-tile.fault-tile strong{color:#172333}.overview-tile.fault-tile .fault-description{font-size:12px;font-weight:500;color:#6a7787;line-height:1.35;overflow-wrap:anywhere}#overviewList.overview-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;align-items:stretch!important}#overviewList.overview-grid>.fault-record,#overviewList.overview-grid>.fault-tile{display:flex!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;margin:0!important}#overviewList.overview-grid>.fault-record{background:#fff0ef!important;border:1.5px solid #e9aaa5!important;border-radius:14px!important;min-height:132px!important;padding:14px 10px!important}#overviewList.overview-grid>.fault-record .fault-record-title{display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important}#overviewList.overview-grid>.fault-record .fault-record-title b{font-size:17px!important}#overviewList.overview-grid>.fault-record .muted{font-size:12px!important;line-height:1.35!important}#overviewList.overview-grid>.fault-tile{min-height:132px!important;padding:14px 10px!important}.pill{font-size:11px;border-radius:30px;padding:4px 8px;font-weight:700}.installed{background:#e2f4e9;color:#146b3c;border-color:#49a35c}.partial{background:#fff4d8;color:#805500;border-color:#e3b84e}.never-installed{background:#fff;color:#172333;border-color:#dce3eb}.missing{background:#fff1d6;color:#8b5b08}.fault{background:#fde7e5;color:#a52c24}.record{border:1px solid #e1e7ee;border-radius:12px;padding:12px;margin:9px 0}.fault-record{background:#fff5f4;border-color:#f2c7c3}.fault-record .fault-record-title{display:flex;align-items:center;gap:9px}.fault-record-icon{width:30px;height:30px;flex:0 0 30px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#f9dedd;color:#a52c24;font-size:17px}.muted{color:#6a7787;font-size:13px}.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.status{padding:10px;border-radius:10px;background:#f1f5f9;font-size:13px;margin-top:8px}.error{background:#fff0ef;color:#9b2820}.success{background:#eaf7ef;color:#17683b}.record select{margin:8px 0 0}footer{font-size:11px;color:#758294;text-align:center;padding:16px}.brand-footer-logo{display:block;width:min(340px,90%);height:auto;margin:0 auto 12px;border-radius:10px;box-shadow:0 3px 12px #17233318}
 body:has(#app:not(.hidden))>header{display:none}
@@ -169,7 +169,7 @@ function openProjectManager(force=false){closeAppMenu();$('companyInviteSection'
 async function createProject(){if(currentRole!=='admin')return;const name=$('newProjectName').value.trim(),description=$('newProjectDescription').value.trim(),out=$('projectPanelMsg');if(name.length<2){out.textContent='En az 2 karakterli proje adı girin.';return}try{const {data,error}=await db.from('projects').insert({organization_id:currentOrganizationId,created_by:(await db.auth.getUser()).data.user.id,name,description:description||null}).select('id,name,description').single();if(error)throw error;projects.push(data);currentProjectId=data.id;$('newProjectName').value='';$('newProjectDescription').value='';await loadProjects();$('projectSelect').value=currentProjectId;out.textContent='Proje oluşturuldu. Şimdi Blok / Kat / Daire Yönetimi bölümünden bloklarınızı ekleyebilirsiniz.';$('projectPanel').classList.add('hidden');await loadData()}catch(e){out.textContent='Proje oluşturulamadı: '+e.message}}
 async function switchProject(id){if(!id)return;currentProjectId=id;updateAppMenuBrand();$('projectSelect').value=id;$('projectPanel').classList.add('hidden');await loadData()}
 $('projectSelect')?.addEventListener('change',e=>switchProject(e.target.value));
-let dataLoading=false;
+let dataLoading=false,connectionRetryCount=0;
 async function loadData(){
  if(dataLoading)return;
  dataLoading=true;
@@ -237,6 +237,7 @@ async function loadData(){
    $('lastsync').textContent='Son güncelleme: '+new Date().toLocaleTimeString('tr-TR');
    msg(rows.length+' daire kaydı yüklendi.'+(failed.length?' Bazı ek bilgiler daha sonra yenilenecek.':''),'success');
   }
+  connectionRetryCount=0;
   $('connbadge').textContent='Bağlandı';
   $('connbadge').className='pill installed';
   $('projectPanel').classList.add('hidden');
@@ -247,6 +248,13 @@ async function loadData(){
   $('connbadge').textContent='Hata';
   $('connbadge').className='pill fault';
   msg('Veriler alınamadı: '+(e?.message||String(e)),'error');
+  const networkFailure=e instanceof TypeError||/fetch|network|networkerror|timeout|failed to/i.test(String(e?.message||e));
+  if(networkFailure&&connectionRetryCount<3&&!viewerToken){
+   connectionRetryCount++;
+   const delay=1500*Math.pow(2,connectionRetryCount-1);
+   msg('Bağlantı kesildi. '+Math.ceil(delay/1000)+' saniye içinde otomatik yeniden bağlanılıyor ('+connectionRetryCount+'/3)...','error');
+   setTimeout(()=>{if(!document.hidden&&db&&currentProjectId)loadData()},delay);
+  }
   if(viewerToken){
    localStorage.removeItem('77_viewer_access');viewerToken='';
    $('app').classList.add('hidden');$('login').classList.remove('hidden');$('loginerr').textContent=e.message;
@@ -751,7 +759,30 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
-restoreSavedSession();
+async function startAppConnection(){
+ try{
+  if(!window.supabase){
+   msg('Supabase bağlantı kütüphanesi yedek sunucudan yükleniyor...');
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://unpkg.com/@supabase/supabase-js@2';
+    script.async=true;
+    script.onload=()=>window.supabase?resolve():reject(new Error('Supabase kütüphanesi başlatılamadı.'));
+    script.onerror=()=>reject(new Error('Supabase kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.'));
+    document.head.appendChild(script);
+    setTimeout(()=>reject(new Error('Supabase kütüphanesi yükleme zaman aşımı.')),12000);
+   });
+  }
+  if(!window.supabase)throw new Error('Supabase istemcisi hazır değil.');
+  await restoreSavedSession();
+ }catch(e){
+  console.error('Supabase başlangıç bağlantısı:',e);
+  msg('Bağlantı kurulamadı: '+e.message+' — Sayfayı yenileyin veya internet bağlantısını kontrol edin.','error');
+  $('connbadge').textContent='Bağlantı hatası';
+  $('connbadge').className='pill fault';
+ }
+}
+startAppConnection();
 setInterval(()=>{if(!document.hidden&&viewerToken&&!$('inviteRegister').classList.contains('hidden'))checkViewerApproval()},15000);
 setInterval(()=>{if(!document.hidden&&$('app')&&!$('app').classList.contains('hidden')&&(db||viewerToken))loadNotifications()},30000);
 
