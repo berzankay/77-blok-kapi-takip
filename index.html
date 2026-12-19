@@ -273,8 +273,30 @@ async function loadData(){
    setTimeout(()=>{if(!document.hidden&&db&&currentProjectId)loadData()},delay);
   }
   if(viewerToken){
-   localStorage.removeItem('77_viewer_access');viewerToken='';
-   $('app').classList.add('hidden');$('login').classList.remove('hidden');$('loginerr').textContent=e.message;
+   // Never discard a valid invite token on a transient API/network failure.
+   // Keep the visitor in the viewer app instead of sending them to company login.
+   localStorage.setItem('77_viewer_access',viewerToken);
+   $('login').classList.add('hidden');
+   $('inviteRegister').classList.add('hidden');
+   $('app').classList.remove('hidden');
+   $('dashboard').classList.remove('hidden');
+   $('projectPanel').classList.add('hidden');
+   let retryPanel=$('viewerConnectionRetry');
+   if(!retryPanel){
+    retryPanel=document.createElement('div');
+    retryPanel.id='viewerConnectionRetry';
+    retryPanel.className='card';
+    retryPanel.innerHTML='<strong>Davetli bağlantısı bekleniyor</strong><p id="viewerConnectionRetryText" class="muted"></p><button id="viewerConnectionRetryButton" class="full" type="button">Yeniden dene</button>';
+    $('dashboard').prepend(retryPanel);
+    $('viewerConnectionRetryButton').addEventListener('click',()=>{connectionRetryCount=0;retryPanel.remove();loadData()});
+   }
+   const retryText=$('viewerConnectionRetryText');
+   if(retryText)retryText.textContent='Davet erişimin korunuyor. Veriler alınamadı: '+(e?.message||String(e))+'. Birazdan otomatik tekrar denenecek.';
+   if(connectionRetryCount<5){
+    connectionRetryCount++;
+    const delay=Math.min(15000,2000*Math.pow(2,connectionRetryCount-1));
+    setTimeout(()=>{if(!document.hidden&&viewerToken&&$('app')&&!$('app').classList.contains('hidden'))loadData()},delay);
+   }
   }
  }finally{dataLoading=false}
 }
@@ -834,7 +856,7 @@ async function restoreSavedSession(){
   setInterval(()=>navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{}),60000);
  }
 })();
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-40',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-41',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
