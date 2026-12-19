@@ -169,28 +169,89 @@ function openProjectManager(force=false){closeAppMenu();$('companyInviteSection'
 async function createProject(){if(currentRole!=='admin')return;const name=$('newProjectName').value.trim(),description=$('newProjectDescription').value.trim(),out=$('projectPanelMsg');if(name.length<2){out.textContent='En az 2 karakterli proje adı girin.';return}try{const {data,error}=await db.from('projects').insert({organization_id:currentOrganizationId,created_by:(await db.auth.getUser()).data.user.id,name,description:description||null}).select('id,name,description').single();if(error)throw error;projects.push(data);currentProjectId=data.id;$('newProjectName').value='';$('newProjectDescription').value='';await loadProjects();$('projectSelect').value=currentProjectId;out.textContent='Proje oluşturuldu. Şimdi Blok / Kat / Daire Yönetimi bölümünden bloklarınızı ekleyebilirsiniz.';$('projectPanel').classList.add('hidden');await loadData()}catch(e){out.textContent='Proje oluşturulamadı: '+e.message}}
 async function switchProject(id){if(!id)return;currentProjectId=id;updateAppMenuBrand();$('projectSelect').value=id;$('projectPanel').classList.add('hidden');await loadData()}
 $('projectSelect')?.addEventListener('change',e=>switchProject(e.target.value));
-async function loadData(){if(!viewerToken&&!currentProjectId){if(db&&currentOrganizationId){await loadProjects();if(projects.length){currentProjectId=projects[0].id}else{openProjectManager(true);return}}else{openProjectManager(true);return}}msg('Veriler Supabase’den alınıyor...');try{
- if(viewerToken){
-  const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'data',token:viewerToken})});
-  const result=await response.json();
-  if(response.status===202&&result.status==='pending'){showViewerApproval('pending');return}
-  if(result.status==='rejected'){showViewerApproval('rejected');return}
-  if(!response.ok||!result.success)throw new Error(result.error||'Davet bağlantısı doğrulanamadı.');
-  rows=result.rows||[];doorEvents=result.events||[];specialDoors=result.special_doors||[];apartmentMedia=result.media||[];notifications=result.notifications||[];notificationTotal=notifications.length;currentRole='viewer';applyRoleUI();
- }else{
-  if(!db){msg('Önce yönetici hesabıyla giriş yapın.','error');return}
-  let allRows=[],from=0,step=1000;
-  while(true){const {data,error}=await db.from('apartments').select('id,building_id,floor_number,apartment_number,door_status,fault_description,photo_path,buildings!inner(block_code,project_id)').eq('buildings.project_id',currentProjectId).order('floor_number').order('apartment_number').range(from,from+step-1);if(error)throw error;allRows=allRows.concat(data||[]);if(!data||data.length<step)break;from+=step}
-  rows=allRows.map(r=>({...r,block_code:r.buildings?.block_code||'Bilinmeyen'}));
-  const buildingIds=[...new Set(rows.map(r=>r.building_id))];
-  const jobs=[loadApartmentMedia(),loadDoorEvents(),loadSpecialDoors(),loadNotifications()];
-  if(buildingIds.length)jobs.push((async()=>{const {data:layoutData,error:layoutError}=await db.from('building_layouts').select('building_id,above_ground_floors,has_ground_floor,basement_floors').in('building_id',buildingIds);if(layoutError)throw layoutError;layoutSettings=Object.fromEntries((layoutData||[]).map(x=>[String(x.building_id),x]));})());
-  await Promise.all(jobs);
- }
- updateGroupsFromRows();
- renderNotifications();
- $('connbadge').textContent='Bağlandı';$('connbadge').className='pill installed';$('projectPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');$('lastsync').textContent='Son güncelleme: '+new Date().toLocaleTimeString('tr-TR');msg(rows.length+' daire kaydı yüklendi.','success');renderHome();specialMode='';$('specialHubContent').classList.add('hidden');$('hubTabBasement').classList.remove('special-tabs-active');$('hubTabService').classList.remove('special-tabs-active')
- }catch(e){$('connbadge').textContent='Hata';$('connbadge').className='pill fault';msg('Veriler alınamadı: '+e.message,'error');if(viewerToken){localStorage.removeItem('77_viewer_access');viewerToken='';$('app').classList.add('hidden');$('login').classList.remove('hidden');$('loginerr').textContent=e.message}}
+let dataLoading=false;
+async function loadData(){
+ if(dataLoading)return;
+ dataLoading=true;
+ try{
+  if(!viewerToken&&!currentProjectId){
+   if(db&&currentOrganizationId){
+    await loadProjects();
+    if(projects.length)currentProjectId=projects[0].id;
+    else{openProjectManager(true);return}
+   }else{openProjectManager(true);return}
+  }
+  msg('Veriler Supabase’den alınıyor...');
+  $('connbadge').textContent='Bağlanıyor...';
+  $('connbadge').className='pill partial';
+  if(viewerToken){
+   const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'data',token:viewerToken})});
+   const result=await response.json();
+   if(response.status===202&&result.status==='pending'){showViewerApproval('pending');return}
+   if(result.status==='rejected'){showViewerApproval('rejected');return}
+   if(!response.ok||!result.success)throw new Error(result.error||'Davet bağlantısı doğrulanamadı.');
+   rows=result.rows||[];doorEvents=result.events||[];specialDoors=result.special_doors||[];apartmentMedia=result.media||[];notifications=result.notifications||[];notificationTotal=notifications.length;currentRole='viewer';applyRoleUI();
+   updateGroupsFromRows();renderNotifications();renderHome();
+  }else{
+   if(!db)throw new Error('Supabase oturumu bulunamadı. Lütfen yeniden giriş yapın.');
+   let allRows=[],from=0,step=1000,lastError=null;
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     allRows=[];from=0;
+     while(true){
+      const {data,error}=await db.from('apartments').select('id,building_id,floor_number,apartment_number,door_status,fault_description,photo_path,buildings!inner(block_code,project_id)').eq('buildings.project_id',currentProjectId).order('floor_number').order('apartment_number').range(from,from+step-1);
+      if(error)throw error;
+      allRows=allRows.concat(data||[]);
+      if(!data||data.length<step)break;
+      from+=step;
+     }
+     lastError=null;break;
+    }catch(e){lastError=e;if(attempt===0)await new Promise(resolve=>setTimeout(resolve,800))}
+   }
+   if(lastError)throw lastError;
+   rows=allRows.map(r=>({...r,block_code:r.buildings?.block_code||'Bilinmeyen'}));
+   updateGroupsFromRows();
+   renderHome();
+   $('connbadge').textContent='Bağlandı';
+   $('connbadge').className='pill installed';
+   $('projectPanel').classList.add('hidden');
+   $('dashboard').classList.remove('hidden');
+   $('lastsync').textContent='Son güncelleme: '+new Date().toLocaleTimeString('tr-TR');
+   msg(rows.length+' daire kaydı yüklendi. Yardımcı kayıtlar tamamlanıyor...','success');
+   const buildingIds=[...new Set(rows.map(r=>r.building_id))];
+   const jobs=[
+    loadApartmentMedia(),
+    loadDoorEvents(),
+    loadSpecialDoors(),
+    loadNotifications()
+   ];
+   if(buildingIds.length)jobs.push((async()=>{
+    const {data:layoutData,error:layoutError}=await db.from('building_layouts').select('building_id,above_ground_floors,has_ground_floor,basement_floors').in('building_id',buildingIds);
+    if(layoutError)throw layoutError;
+    layoutSettings=Object.fromEntries((layoutData||[]).map(x=>[String(x.building_id),x]));
+   })());
+   const results=await Promise.allSettled(jobs);
+   const failed=results.filter(x=>x.status==='rejected');
+   if(failed.length)console.warn('Bazı yardımcı kayıtlar yüklenemedi:',failed.map(x=>x.reason));
+   renderNotifications();
+   $('lastsync').textContent='Son güncelleme: '+new Date().toLocaleTimeString('tr-TR');
+   msg(rows.length+' daire kaydı yüklendi.'+(failed.length?' Bazı ek bilgiler daha sonra yenilenecek.':''),'success');
+  }
+  $('connbadge').textContent='Bağlandı';
+  $('connbadge').className='pill installed';
+  $('projectPanel').classList.add('hidden');
+  $('dashboard').classList.remove('hidden');
+  $('lastsync').textContent='Son güncelleme: '+new Date().toLocaleTimeString('tr-TR');
+ }catch(e){
+  console.error('Supabase veri yükleme hatası:',e);
+  $('connbadge').textContent='Hata';
+  $('connbadge').className='pill fault';
+  msg('Veriler alınamadı: '+(e?.message||String(e)),'error');
+  if(viewerToken){
+   localStorage.removeItem('77_viewer_access');viewerToken='';
+   $('app').classList.add('hidden');$('login').classList.remove('hidden');$('loginerr').textContent=e.message;
+  }
+ }finally{dataLoading=false}
 }
 async function loadApartmentMedia(){if(!db){apartmentMedia=[];return}const {data,error}=await db.from('apartment_media').select('id,apartment_id,media_path,media_type,created_at').order('created_at',{ascending:false});if(error)throw error;apartmentMedia=data||[]}
 async function loadDoorEvents(){
@@ -671,7 +732,7 @@ async function restoreSavedSession(){
   setInterval(()=>navigator.serviceWorker.getRegistration('./').then(reg=>reg?.update()).catch(()=>{}),60000);
  }
 })();
-if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-34',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261219-35',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
 if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
