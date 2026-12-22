@@ -124,7 +124,7 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
  <div id="servicePanel" class="hidden" style="margin-top:12px">
   <div class="row"><b>Blok S-K Servis Kapıları</b><span class="muted" id="serviceSummary"></span></div>
   <p class="muted">Bloklarda başlangıçta S-K 1–5 bulunur. İhtiyaç olan blokta yönetici yeni servis kapısı ekleyebilir.</p>
-  <div id="serviceAdmin" class="hidden"><div class="actions"><button type="button" class="secondary" onclick="addServiceDoor()">➕ Kapı Ekle</button><button type="button" class="secondary" onclick="setAllSpecialDoors('service','installed')">Hepsini takıldı yap</button><button type="button" class="secondary" onclick="toggleSpecialSelection('service')">Kapı seç</button><button type="button" class="secondary" style="background:#fee2e2;color:#991b1b" onclick="deleteAllSpecialDoors('service')">Tümünü sil</button></div>
+  <div id="serviceAdmin" class="hidden"><div class="actions"><button type="button" class="secondary" onclick="addServiceDoor()">➕ Kapı Ekle</button><button type="button" class="secondary" onclick="addBasementServiceDoor()">➕ Bodrum S-K Ekle</button><button type="button" class="secondary" onclick="setAllSpecialDoors('service','installed')">Hepsini takıldı yap</button><button type="button" class="secondary" onclick="toggleSpecialSelection('service')">Kapı seç</button><button type="button" class="secondary" style="background:#fee2e2;color:#991b1b" onclick="deleteAllSpecialDoors('service')">Tümünü sil</button></div>
    <div id="serviceBulk" class="hidden" style="margin-top:8px"><div class="row"><select id="serviceBulkStatus"><option value="installed">Takıldı</option><option value="missing">Eksik</option><option value="faulty">Arızalı</option></select><button type="button" class="secondary" onclick="selectAllSpecialDoors('service',true)">Tümünü seç</button><button type="button" class="secondary" onclick="selectAllSpecialDoors('service',false)">Seçimi kaldır</button></div><button type="button" class="full" onclick="saveSelectedSpecialDoors('service')">Seçilenleri kaydet</button></div></div>
   <div id="serviceDoors"></div>
  </div>
@@ -702,6 +702,23 @@ async function addServiceDoor(){
  renderSpecialDoors();
  await loadNotifications();
  msg(currentBlock+' bloğuna S-K '+nextNumber+' kapısı eklendi.','success');
+}
+async function addBasementServiceDoor(){
+ if(currentRole!=='admin')return;
+ const building=rows.find(r=>r.block_code===currentBlock);
+ if(!building){alert('Blok bulunamadı.');return}
+ const {data:latest,error:readError}=await db.from('block_special_doors').select('door_number').eq('building_id',building.building_id).eq('door_type','service').order('door_number',{ascending:false}).limit(1);
+ if(readError){alert('Mevcut servis kapıları okunamadı: '+readError.message);return}
+ const nextNumber=Number(latest?.[0]?.door_number||0)+1;
+ if(nextNumber>300){alert('Bu blok için en fazla 300 servis kapısı eklenebilir.');return}
+ const label='Bodrum S-K '+nextNumber;
+ if(!confirm(currentBlock+' bloğuna '+label+' kapısı eklensin mi?'))return;
+ const {error}=await db.from('block_special_doors').insert({building_id:building.building_id,door_type:'service',door_number:nextNumber,door_label:label,door_status:'missing'});
+ if(error){alert('Bodrum servis kapısı eklenemedi: '+error.message);return}
+ await loadSpecialDoors();
+ renderSpecialDoors();
+ await loadNotifications();
+ msg(currentBlock+' bloğuna '+label+' kapısı eklendi.','success');
 }
 async function deleteAllSpecialDoors(type){
  if(currentRole!=='admin')return;
