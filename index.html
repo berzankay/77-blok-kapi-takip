@@ -120,7 +120,7 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
   <button type="button" class="full secondary" onclick="addShelterDoors()">Kapı Ekle</button><p id="shelterAdminMessage" class="muted"></p>
  </div><div id="shelterList"></div>
 </div>
-<section id="shelterRoomsSection" class="card hidden"><div class="row"><b>🛡️ Sığınak Odaları</b><span class="pill installed">Ayrı takip</span></div><p class="muted">Yalnızca sığınağı bulunan blokları buraya ekleyin. Sığınak katları ve kapıları diğer kapı takiplerinden bağımsızdır.</p><div class="card" style="background:#f7f9fc;margin:12px 0"><b>Blok Ekle</b><label for="shelterBuildingSelect">Mevcut blok</label><select id="shelterBuildingSelect"><option value="">Bloklar yükleniyor...</option></select><button type="button" class="full" onclick="addShelterBlock()">Sığınak Takibine Blok Ekle</button><p class="muted" id="shelterBlockMsg"></p></div><div id="shelterBlockList"></div></section>
+<section id="shelterRoomsSection" class="card hidden"><div class="row"><b>🛡️ Sığınak Odaları</b><span class="pill installed">Ayrı takip</span></div><p class="muted">Sığınağı bulunan blokları ekleyin. Her blokta tek bir sığınak odası ve bu odaya ait 4 kapı ayrı takip edilir.</p><div class="card" style="background:#f7f9fc;margin:12px 0"><b>Blok Ekle</b><label for="shelterRoomsBuildingSelect">Mevcut blok</label><select id="shelterRoomsBuildingSelect"><option value="">Bloklar yükleniyor...</option></select><button type="button" class="full" onclick="addShelterBlock()">Sığınak Takibine Blok Ekle</button><p class="muted" id="shelterBlockMsg"></p></div><div id="shelterBlockList"></div></section>
 <div id="overview" class="card hidden"><div class="row"><b id="overviewTitle"></b><button class="secondary" onclick="closeOverview()">Kapat</button></div><div id="overviewList"></div></div>
 <div class="card hidden" id="sketchSection"><div class="row"><b>🗺️ Yerleşim Krokisi</b><button class="secondary" onclick="openSketch()">Krokini Aç</button></div><p class="muted">Yerleşim planını fotoğraf olarak görüntüle; yakınlaştırıp geri dönebilirsin.</p></div>
 <div id="blockManager" class="card hidden"><div class="row"><b>🏗️ Blok / Kat / Daire Yönetimi</b><span class="pill installed">Yönetici</span></div><p class="muted">Yeni blok oluştur. Daireler seçtiğin zemin üstü katlara otomatik dağıtılır. Bodrum katlar konut numarası almaz.</p><label>Blok adı / kodu</label><input id="newBlockCode" maxlength="30" placeholder="Örn. A Blok veya DK78"><label>Toplam konut sayısı</label><input id="newBlockApartmentCount" type="number" min="1" max="500" inputmode="numeric" placeholder="Örn. 24"><label>Zemin kat</label><select id="newBlockHasGround"><option value="true" selected>Var</option><option value="false">Yok</option></select><label>Zemin üstü kat sayısı</label><select id="newBlockFloorCount"><option value="1">1 kat</option><option value="2">2 kat</option><option value="3">3 kat</option><option value="4">4 kat</option><option value="5">5 kat</option><option value="6" selected>6 kat</option><option value="7">7 kat</option><option value="8">8 kat</option><option value="9">9 kat</option><option value="10">10 kat</option><option value="11">11 kat</option><option value="12">12 kat</option><option value="13">13 kat</option><option value="14">14 kat</option><option value="15">15 kat</option><option value="16">16 kat</option><option value="17">17 kat</option><option value="18">18 kat</option><option value="19">19 kat</option><option value="20">20 kat</option><option value="21">21 kat</option><option value="22">22 kat</option><option value="23">23 kat</option><option value="24">24 kat</option><option value="25">25 kat</option><option value="26">26 kat</option><option value="27">27 kat</option><option value="28">28 kat</option><option value="29">29 kat</option><option value="30">30 kat</option></select><label>Bodrum kat</label><select id="newBlockBasementCount"><option value="0">Yok (0)</option><option value="1" selected>1 bodrum kat</option><option value="2">2 bodrum kat</option><option value="3">3 bodrum kat</option><option value="4">4 bodrum kat</option><option value="5">5 bodrum kat</option><option value="6">6 bodrum kat</option><option value="7">7 bodrum kat</option><option value="8">8 bodrum kat</option><option value="9">9 bodrum kat</option><option value="10">10 bodrum kat</option><option value="11">11 bodrum kat</option><option value="12">12 bodrum kat</option><option value="13">13 bodrum kat</option><option value="14">14 bodrum kat</option><option value="15">15 bodrum kat</option><option value="16">16 bodrum kat</option><option value="17">17 bodrum kat</option><option value="18">18 bodrum kat</option><option value="19">19 bodrum kat</option><option value="20">20 bodrum kat</option></select><p class="muted" id="blockDistributionPreview">Daireler katlara eşit dağıtılır.</p><button class="full" type="button" onclick="createBlockWithApartments()">Bloğu ve Konutları Oluştur</button><div id="blockManagerMsg" class="status hidden"></div><div style="margin-top:18px"><b>Kayıtlı bloklar</b><div id="managedBlocksList"></div></div></div><div id="home" class="hidden"><div class="card"><b>Blok grupları</b><p class="muted">Bir grup seç, ardından blok ve daire kayıtlarını görüntüle.</p><div class="groups" id="groups"></div><div class="groups" style="margin-top:10px"><button type="button" class="group" onclick="goMenuCaretakers()">Kapıcı Daireleri</button></div></div></div>
@@ -773,60 +773,81 @@ async function addShelterDoors(){if(currentRole!=='admin')return;const f=shelter
 async function deleteShelterFloor(id,name,n){if(currentRole!=='admin'||!confirm(name+' '+n+'. bodrum katı silinsin mi? Bu kattaki kapılar da silinecek.'))return;const f=shelterFloorRows.find(x=>String(x.id)===String(id));if(f){const {error}=await db.from('block_special_doors').delete().eq('building_id',f.building_id).eq('door_type','shelter').like('door_label','Sığınak '+n+'. Bodrum Kat%');if(error){alert('Kapılar silinemedi: '+error.message);return;}}const {error}=await db.from('shelter_floors').delete().eq('id',id);if(error){alert('Kat silinemedi: '+error.message);return;}await renderShelterSection();}
 
 async function renderShelterRooms(){
- const list=$('shelterBlockList'),select=$('shelterBuildingSelect');if(!list||!db)return;
+ const list=$('shelterBlockList'),select=$('shelterRoomsBuildingSelect');if(!list||!db)return;
  list.innerHTML='<p class="muted">Sığınak kayıtları yükleniyor...</p>';
- const {data:buildings,error:be}=await db.from('buildings').select('id,block_code').eq('project_id',currentProjectId).order('block_code');
- if(be){list.textContent='Bloklar alınamadı: '+be.message;return}
- const {data:tracked,error:te}=await db.from('shelter_blocks').select('id,building_id,buildings!inner(block_code,project_id)').eq('buildings.project_id',currentProjectId);
- if(te){list.textContent='Sığınak blokları alınamadı: '+te.message;return}
- const trackedIds=new Set((tracked||[]).map(x=>String(x.building_id)));
- if(select){select.innerHTML='<option value="">Blok seçin</option>'+(buildings||[]).filter(b=>!trackedIds.has(String(b.id))).map(b=>'<option value="'+esc(b.id)+'">'+esc(b.block_code)+'</option>').join('');select.disabled=!(buildings||[]).some(b=>!trackedIds.has(String(b.id)))}
- list.innerHTML='';
- if(!(tracked||[]).length){list.innerHTML='<p class="muted">Henüz sığınak takibine blok eklenmedi.</p>';return}
- const {data:floors,error:fe}=await db.from('shelter_floors').select('id,building_id,floor_number').in('building_id',tracked.map(x=>x.building_id)).order('floor_number',{ascending:false});
- if(fe){list.textContent='Sığınak katları alınamadı: '+fe.message;return}
- const floorIds=(floors||[]).map(x=>x.id);
- const {data:doors,error:de}=floorIds.length?await db.from('shelter_doors').select('id,shelter_floor_id,door_number,door_status,description').in('shelter_floor_id',floorIds).order('door_number'):{data:[],error:null};
- if(de){list.textContent='Sığınak kapıları alınamadı: '+de.message;return}
- (tracked||[]).sort((a,b)=>String(a.buildings.block_code).localeCompare(String(b.buildings.block_code),'tr',{numeric:true})).forEach(block=>{
-  const card=document.createElement('div');card.className='record';
-  const blockFloors=(floors||[]).filter(f=>String(f.building_id)===String(block.building_id)).sort((a,b)=>b.floor_number-a.floor_number);
-  let body='<div class="row"><b>'+esc(block.buildings.block_code)+'</b><span class="pill">'+blockFloors.length+' eksi kat</span></div>';
-  body+='<div class="row" style="margin-top:10px;align-items:end"><div style="flex:1"><label>Eksi kat ekle</label><select data-shelter-floor-choice="'+esc(block.building_id)+'">'+Array.from({length:20},(_,i)=>-(i+1)).filter(n=>!blockFloors.some(f=>Number(f.floor_number)===n)).map(n=>'<option value="'+n+'">'+n+'. Bodrum</option>').join('')+'</select></div><button type="button" class="secondary" onclick="addShelterFloor('+Number(block.building_id)+')">Kat Ekle</button></div>';
-  if(!blockFloors.length)body+='<p class="muted">Bu bloğa henüz eksi kat eklenmedi.</p>';
-  blockFloors.forEach(f=>{
-   const floorDoors=(doors||[]).filter(d=>String(d.shelter_floor_id)===String(f.id));
-   body+='<div class="card" style="margin-top:12px;background:#f7f9fc"><div class="row"><b>'+Number(f.floor_number)+'. Bodrum</b><span class="pill">'+floorDoors.length+' kapı</span></div><button type="button" class="secondary" style="margin-top:8px" onclick="addShelterDoor(\''+f.id+'\')">＋ Kapı Ekle</button>';
-   if(!floorDoors.length)body+='<p class="muted">Bu katta henüz kapı yok.</p>';
-   floorDoors.forEach(d=>{
+ try{
+  const {data:buildings,error:be}=await db.from('buildings').select('id,block_code').eq('project_id',currentProjectId).order('block_code');
+  if(be)throw be;
+  const {data:tracked,error:te}=await db.from('shelter_blocks').select('id,building_id,buildings!inner(block_code,project_id)').eq('buildings.project_id',currentProjectId);
+  if(te)throw te;
+  const trackedIds=new Set((tracked||[]).map(x=>String(x.building_id)));
+  if(select){select.innerHTML='<option value="">Blok seçin</option>'+(buildings||[]).filter(b=>!trackedIds.has(String(b.id))).map(b=>'<option value="'+esc(b.id)+'">'+esc(b.block_code)+'</option>').join('');select.disabled=!(buildings||[]).some(b=>!trackedIds.has(String(b.id)))}
+  if(!(tracked||[]).length){list.innerHTML='<p class="muted">Henüz sığınak takibine blok eklenmedi.</p>';return}
+  let {data:floors,error:fe}=await db.from('shelter_floors').select('id,building_id,floor_number').in('building_id',tracked.map(x=>x.building_id)).order('floor_number',{ascending:false});
+  if(fe)throw fe;
+  // Existing floor rows are retained as the internal link for the shelter room; the UI no longer calls them basement floors.
+  for(const block of tracked){
+   if(!(floors||[]).some(f=>String(f.building_id)===String(block.building_id))){
+    const {error}=await db.from('shelter_floors').insert({building_id:block.building_id,floor_number:-1});
+    if(error)throw error;
+   }
+  }
+  ({data:floors,error:fe}=await db.from('shelter_floors').select('id,building_id,floor_number').in('building_id',tracked.map(x=>x.building_id)).order('floor_number',{ascending:false}));
+  if(fe)throw fe;
+  const floorForBlock=new Map();
+  (floors||[]).forEach(f=>{if(!floorForBlock.has(String(f.building_id)))floorForBlock.set(String(f.building_id),f)});
+  const floorIds=[...floorForBlock.values()].map(f=>f.id);
+  let {data:doors,error:de}=floorIds.length?await db.from('shelter_doors').select('id,shelter_floor_id,door_number,door_status,description').in('shelter_floor_id',floorIds).order('door_number'):{data:[],error:null};
+  if(de)throw de;
+  // Fill only missing door numbers 1–4; existing statuses and descriptions are never overwritten.
+  for(const f of floorForBlock.values()){
+   const existing=new Set((doors||[]).filter(d=>String(d.shelter_floor_id)===String(f.id)).map(d=>Number(d.door_number)));
+   const missing=[1,2,3,4].filter(n=>!existing.has(n));
+   if(missing.length){
+    const {error}=await db.from('shelter_doors').insert(missing.map(n=>({shelter_floor_id:f.id,door_number:n,door_status:'missing'})));
+    if(error)throw error;
+   }
+  }
+  ({data:doors,error:de}=floorIds.length?await db.from('shelter_doors').select('id,shelter_floor_id,door_number,door_status,description').in('shelter_floor_id',floorIds).order('door_number'):{data:[],error:null});
+  if(de)throw de;
+  list.innerHTML='';
+  (tracked||[]).sort((a,b)=>String(a.buildings.block_code).localeCompare(String(b.buildings.block_code),'tr',{numeric:true})).forEach(block=>{
+   const floor=floorForBlock.get(String(block.building_id));if(!floor)return;
+   const card=document.createElement('div');card.className='record';
+   const heading=document.createElement('div');heading.className='row';
+   const name=document.createElement('b');name.textContent=block.buildings.block_code+' · Sığınak Odası';heading.appendChild(name);
+   const count=document.createElement('span');count.className='pill';count.textContent='4 kapı';heading.appendChild(count);card.appendChild(heading);
+   [1,2,3,4].forEach(number=>{
+    const d=(doors||[]).find(x=>String(x.shelter_floor_id)===String(floor.id)&&Number(x.door_number)===number);
+    if(!d)return;
     const statusLabel=d.door_status==='installed'?'Takıldı':d.door_status==='faulty'?'Arızalı':'Eksik';
-    body+='<div class="record" style="margin-top:8px;background:#fff"><div class="row"><b>Sığınak Kapısı '+d.door_number+'</b><span class="pill '+(d.door_status==='installed'?'installed':d.door_status==='faulty'?'fault':'partial')+'">'+statusLabel+'</span></div><div class="row" style="margin-top:7px"><select data-shelter-door-status="'+d.id+'"><option value="missing" '+(d.door_status==='missing'?'selected':'')+'>Eksik</option><option value="installed" '+(d.door_status==='installed'?'selected':'')+'>Takıldı</option><option value="faulty" '+(d.door_status==='faulty'?'selected':'')+'>Arızalı</option></select><button type="button" class="secondary" onclick="saveShelterDoor(\''+d.id+'\')">Kaydet</button></div><input data-shelter-door-note="'+d.id+'" placeholder="Açıklama (isteğe bağlı)" value="'+esc(d.description||'')+'" style="margin-top:7px"></div>';
+    const row=document.createElement('div');row.className='record';row.style.marginTop='8px';row.style.background='#f7f9fc';
+    const top=document.createElement('div');top.className='row';
+    const title=document.createElement('b');title.textContent='Sığınak Kapısı '+number;top.appendChild(title);
+    const badge=document.createElement('span');badge.className='pill '+(d.door_status==='installed'?'installed':d.door_status==='faulty'?'fault':'partial');badge.textContent=statusLabel;top.appendChild(badge);row.appendChild(top);
+    if(currentRole==='admin'){
+     const controls=document.createElement('div');controls.className='row';controls.style.marginTop='7px';
+     const status=document.createElement('select');status.dataset.shelterDoorStatus=d.id;
+     [['missing','Eksik'],['installed','Takıldı'],['faulty','Arızalı']].forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;status.appendChild(o)});
+     status.value=d.door_status;controls.appendChild(status);
+     const save=document.createElement('button');save.type='button';save.className='secondary';save.textContent='Kaydet';save.onclick=()=>saveShelterDoor(d.id);controls.appendChild(save);row.appendChild(controls);
+     const note=document.createElement('input');note.dataset.shelterDoorNote=d.id;note.placeholder='Açıklama (isteğe bağlı)';note.value=d.description||'';note.style.marginTop='7px';row.appendChild(note);
+    }
+    card.appendChild(row);
    });
-   body+='</div>';
+   list.appendChild(card);
   });
-  card.innerHTML=body;list.appendChild(card);
- });
+ }catch(e){list.innerHTML='<p class="error">Sığınak kayıtları yüklenemedi: '+esc(e.message)+'</p>'}
 }
 async function addShelterBlock(){
- if(currentRole!=='admin')return;const id=$('shelterBuildingSelect').value,out=$('shelterBlockMsg');if(!id){out.textContent='Önce blok seçin.';return}
- const {error}=await db.from('shelter_blocks').insert({building_id:Number(id)});
- if(error){out.textContent='Blok eklenemedi: '+error.message;return}
- out.textContent='Blok sığınak takibine eklendi.';await renderShelterRooms();
-}
-async function addShelterFloor(buildingId){
- if(currentRole!=='admin')return;const select=document.querySelector('[data-shelter-floor-choice="'+buildingId+'"]');if(!select||!select.value)return;
- const {error}=await db.from('shelter_floors').insert({building_id:Number(buildingId),floor_number:Number(select.value)});
- if(error){alert('Eksi kat eklenemedi: '+error.message);return}
- await renderShelterRooms();
-}
-async function addShelterDoor(floorId){
- if(currentRole!=='admin')return;
- const {data:existing,error:readError}=await db.from('shelter_doors').select('door_number').eq('shelter_floor_id',floorId).order('door_number');
- if(readError){alert('Kapı numaraları alınamadı: '+readError.message);return}
- const next=(existing||[]).reduce((m,d)=>Math.max(m,Number(d.door_number)||0),0)+1;
- const {error}=await db.from('shelter_doors').insert({shelter_floor_id:floorId,door_number:next,door_status:'missing'});
- if(error){alert('Sığınak kapısı eklenemedi: '+error.message);return}
- await renderShelterRooms();
+ if(currentRole!=='admin')return;const id=$('shelterRoomsBuildingSelect').value,out=$('shelterBlockMsg');if(!id){out.textContent='Önce blok seçin.';return}
+ const {data:block,error:be}=await db.from('shelter_blocks').insert({building_id:Number(id)}).select('building_id').single();
+ if(be){out.textContent='Blok eklenemedi: '+be.message;return}
+ const {data:floor,error:fe}=await db.from('shelter_floors').insert({building_id:block.building_id,floor_number:-1}).select('id').single();
+ if(fe){out.textContent='Blok eklendi ancak sığınak odası oluşturulamadı: '+fe.message;await renderShelterRooms();return}
+ const {error:de}=await db.from('shelter_doors').insert([1,2,3,4].map(n=>({shelter_floor_id:floor.id,door_number:n,door_status:'missing'})));
+ if(de){out.textContent='Sığınak odası açıldı ancak kapılar tamamlanamadı: '+de.message;await renderShelterRooms();return}
+ out.textContent='Blok, sığınak odası ve 4 kapısı eklendi.';await renderShelterRooms();
 }
 async function saveShelterDoor(id){
  if(currentRole!=='admin')return;const status=document.querySelector('[data-shelter-door-status="'+id+'"]')?.value,note=document.querySelector('[data-shelter-door-note="'+id+'"]')?.value||'';
