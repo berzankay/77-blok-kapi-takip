@@ -222,7 +222,7 @@ async function loadData(){
    if(response.status===202&&result.status==='pending'){showViewerApproval('pending');return}
    if(result.status==='rejected'){showViewerApproval('rejected');return}
    if(!response.ok||!result.success)throw new Error(result.error||'Davet bağlantısı doğrulanamadı.');
-   rows=result.rows||[];doorEvents=result.events||[];specialDoors=result.special_doors||[];apartmentMedia=result.media||[];notifications=result.notifications||[];notificationTotal=notifications.length;currentRole='viewer';applyRoleUI();
+   rows=result.rows||[];doorEvents=result.events||[];specialDoors=result.special_doors||[];apartmentMedia=result.media||[];notifications=result.notifications||[];notificationTotal=notifications.length;viewerShelterBlocks=result.shelter_blocks||[];viewerShelterFloors=result.shelter_floors||[];viewerShelterDoors=result.shelter_doors||[];currentRole='viewer';applyRoleUI();
    updateGroupsFromRows();renderNotifications();renderHome();
   }else{
    if(!db)throw new Error('Supabase oturumu bulunamadı. Lütfen yeniden giriş yapın.');
@@ -521,7 +521,7 @@ function goMenuBlockManager(){closeAppMenu();if(currentRole!=='admin')return;hid
 function goMenuGroups(){closeAppMenu();hideMenuSections();$('home').classList.remove('hidden');$('home').scrollIntoView({behavior:'smooth',block:'start'})}
 function goMenuSpecial(type){closeAppMenu();hideMenuSections();$('specialHub').classList.remove('hidden');showSpecialHub(type);$('specialHub').scrollIntoView({behavior:'smooth',block:'start'})}
 function goMenuShelter(){closeAppMenu();hideMenuSections();$('shelterSection').classList.remove('hidden');renderShelterSection();$('shelterSection').scrollIntoView({behavior:'smooth',block:'start'})}
-function goMenuShelterRooms(){if(currentRole!=='admin')return;closeAppMenu();hideMenuSections();$('shelterRoomsSection').classList.remove('hidden');renderShelterRooms();$('shelterRoomsSection').scrollIntoView({behavior:'smooth',block:'start'})}
+function goMenuShelterRooms(){closeAppMenu();hideMenuSections();$('shelterRoomsSection').classList.remove('hidden');renderShelterRooms();$('shelterRoomsSection').scrollIntoView({behavior:'smooth',block:'start'})}
 function goMenuSketch(){closeAppMenu();hideMenuSections();openSketch()}
 function goMenuInvite(){closeAppMenu();if(currentRole!=='admin')return;hideMenuSections();$('inviteSection').classList.remove('hidden');$('inviteSection').scrollIntoView({behavior:'smooth',block:'start'})}
 function goMenuUsers(){closeAppMenu();if(currentRole!=='admin')return;hideMenuSections();$('usersSection').classList.remove('hidden');$('usersSection').scrollIntoView({behavior:'smooth',block:'start'});loadSignedInUsers()}
@@ -778,6 +778,7 @@ async function deleteShelterFloor(id,name,n){if(currentRole!=='admin'||!confirm(
 
 let shelterRoomsDoorCache=[];
 let shelterRoomsFloorMap=new Map();
+let viewerShelterBlocks=[],viewerShelterFloors=[],viewerShelterDoors=[];
 let shelterRoomsTracked=[];
 let activeShelterBlockId=null;
 function shelterDoorCounts(doors){const c={installed:0,missing:0,faulty:0};(doors||[]).forEach(d=>{if(d.door_status==='installed')c.installed++;else if(d.door_status==='faulty')c.faulty++;else c.missing++});return c}
@@ -811,8 +812,21 @@ function renderShelterBlockDetail(blockId){
  });
 }
 async function renderShelterRooms(){
- const list=$('shelterBlockList'),select=$('shelterRoomsBuildingSelect');if(!list||!db)return;
+ const list=$('shelterBlockList'),select=$('shelterRoomsBuildingSelect');if(!list)return;
  list.innerHTML='<p class="muted">Sığınak kayıtları yükleniyor...</p>';
+ if(viewerToken){
+  const adminCard=select?.closest('.card');if(adminCard)adminCard.style.display='none';
+  shelterRoomsTracked=viewerShelterBlocks.map(b=>({id:b.id,building_id:b.building_id,buildings:{block_code:b.block_code}}));
+  shelterRoomsFloorMap=new Map();viewerShelterFloors.forEach(f=>{if(!shelterRoomsFloorMap.has(String(f.building_id)))shelterRoomsFloorMap.set(String(f.building_id),f)});
+  shelterRoomsDoorCache=viewerShelterDoors.slice();
+  if(!shelterRoomsTracked.length){activeShelterBlockId=null;list.innerHTML='<p class="muted">Henüz sığınak odası eklenmemiş.</p>';return}
+  if(activeShelterBlockId&&shelterRoomsTracked.some(b=>String(b.building_id)===String(activeShelterBlockId))){renderShelterBlockDetail(activeShelterBlockId);return}
+  activeShelterBlockId=null;list.innerHTML='';const totals=shelterDoorCounts(shelterRoomsDoorCache);const summary=document.createElement('div');summary.className='shelter-summary';
+  [['Takıldı',totals.installed,'installed'],['Eksik',totals.missing,'partial'],['Arızalı',totals.faulty,'fault'],['Toplam',shelterRoomsDoorCache.length,'']].forEach(([label,n,cls])=>{const tile=document.createElement('div');tile.className='stat '+cls;tile.innerHTML='<b>'+label+'</b><div class="num">'+n+'</div>';summary.appendChild(tile)});list.appendChild(summary);
+  const grid=document.createElement('div');grid.className='shelter-block-grid';shelterRoomsTracked.forEach(block=>{const floor=shelterRoomsFloorMap.get(String(block.building_id));if(!floor)return;const doors=shelterRoomsDoorCache.filter(d=>String(d.shelter_floor_id)===String(floor.id));const c=shelterDoorCounts(doors);const card=document.createElement('button');card.type='button';card.className='shelter-block-card '+(c.faulty?'fault':c.installed===4?'installed':'partial');const head=document.createElement('div');head.className='shelter-block-heading';const name=document.createElement('b');name.textContent=block.buildings.block_code;head.appendChild(name);const count=document.createElement('span');count.textContent=doors.length+' kapı ›';head.appendChild(count);card.appendChild(head);const line=document.createElement('div');line.className='shelter-block-counts';line.textContent='🟢 '+c.installed+' takıldı  🟡 '+c.missing+' eksik  🔴 '+c.faulty+' arızalı';card.appendChild(line);card.onclick=()=>renderShelterBlockDetail(block.building_id);grid.appendChild(card)});list.appendChild(grid);return;
+ }
+ if(!db)return;
+ const adminCard=select?.closest('.card');if(adminCard)adminCard.style.display='';
  try{
   const {data:buildings,error:be}=await db.from('buildings').select('id,block_code').eq('project_id',currentProjectId).order('block_code');
   if(be)throw be;
