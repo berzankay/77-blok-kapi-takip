@@ -1,5 +1,5 @@
-const CACHE='77-blok-shell-v34';
-const SHELL=['/77-blok-kapi-takip/','/77-blok-kapi-takip/manifest.webmanifest?v=34','/77-blok-kapi-takip/icon.svg?v=34','/77-blok-kapi-takip/apple-touch-icon.png?v=34'];
+const CACHE='77-blok-shell-v35';
+const SHELL=['/77-blok-kapi-takip/','/77-blok-kapi-takip/manifest.webmanifest?v=35','/77-blok-kapi-takip/icon.svg?v=35','/77-blok-kapi-takip/apple-touch-icon.png?v=35'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
 self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin)return;event.respondWith(fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy))}return response}).catch(()=>caches.match(event.request).then(cached=>cached||caches.match('/77-blok-kapi-takip/'))) )});
