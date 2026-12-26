@@ -534,12 +534,17 @@ async function loadNotifications(){
   if(viewerToken){
    const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'notifications',token:viewerToken})});
    const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Bildirimler alınamadı.');
-   notifications=result.notifications||[];notificationTotal=notifications.length;checkForNewNotificationSound(notifications);renderNotifications();return;
+   const hiddenKey='77_hidden_notifications_viewer_'+viewerToken;let hidden=[];try{hidden=JSON.parse(localStorage.getItem(hiddenKey)||'[]')}catch(e){}
+   notifications=(result.notifications||[]).filter(n=>!hidden.includes(String(n.id)));notificationTotal=notifications.length;checkForNewNotificationSound(notifications);renderNotifications();return;
   }
   if(!db)return;
-  const {data,error,count}=await db.from('notifications').select('id,type,block_code,apartment_no,description,created_at',{count:'exact'}).eq('organization_id',currentOrganizationId).order('created_at',{ascending:false}).limit(50);
+  const {data,error}=await db.from('notifications').select('id,type,block_code,apartment_no,description,created_at').eq('organization_id',currentOrganizationId).order('created_at',{ascending:false}).limit(50);
   if(error)throw error;
-  notifications=data||[];notificationTotal=count||notifications.length;checkForNewNotificationSound(notifications);renderNotifications();
+  const userResult=await db.auth.getUser();const userId=userResult.data?.user?.id;
+  if(!userId)throw new Error('Bildirimleri kişisel olarak saklamak için oturum açmanız gerekiyor.');
+  const ids=(data||[]).map(n=>n.id);let hiddenIds=[];
+  if(ids.length){const hiddenResult=await db.from('notification_dismissals').select('notification_id').eq('user_id',userId).in('notification_id',ids);if(hiddenResult.error)throw hiddenResult.error;hiddenIds=(hiddenResult.data||[]).map(x=>String(x.notification_id))}
+  const hiddenSet=new Set(hiddenIds);notifications=(data||[]).filter(n=>!hiddenSet.has(String(n.id)));notificationTotal=notifications.length;checkForNewNotificationSound(notifications);renderNotifications();
  }catch(e){$('notificationList').textContent='Bildirimler alınamadı: '+e.message}
 }
 function toggleAppMenu(){const drawer=$('appMenuDrawer'),backdrop=$('appMenuBackdrop');if(!drawer||!backdrop)return;const opening=drawer.classList.contains('hidden');drawer.classList.toggle('hidden',!opening);backdrop.classList.toggle('hidden',!opening);$('appMenuButton').setAttribute('aria-expanded',String(opening))}
@@ -701,12 +706,20 @@ function toggleSelectAllNotifications(){
 }
 async function deleteSelectedNotifications(){
  const ids=[...document.querySelectorAll('.notification-select:checked')].map(box=>Number(box.value));
- if(!ids.length){alert('Önce silinecek bildirimleri seç.');return}
- if(!confirm(ids.length+' bildirim silinsin mi? Bu işlem geri alınamaz.'))return;
- const {error}=await db.from('notifications').delete().in('id',ids);
- if(error){alert('Bildirimler silinemedi: '+error.message);return}
+ if(!ids.length){alert('Önce gizlemek istediğiniz bildirimleri seç.');return}
+ if(!confirm(ids.length+' bildirim yalnızca sizin listenizden kaldırılsın mı? Diğer kullanıcılar görmeye devam eder.'))return;
+ if(viewerToken){
+  const hiddenKey='77_hidden_notifications_viewer_'+viewerToken;let hidden=[];try{hidden=JSON.parse(localStorage.getItem(hiddenKey)||'[]')}catch(e){}
+  const merged=[...new Set([...hidden.map(String),...ids.map(String)])];localStorage.setItem(hiddenKey,JSON.stringify(merged));
+ }else{
+  const userResult=await db.auth.getUser();const userId=userResult.data?.user?.id;
+  if(!userId){alert('Oturum bilgisi alınamadı.');return}
+  const rowsToHide=ids.map(id=>({user_id:userId,notification_id:id}));
+  const {error}=await db.from('notification_dismissals').upsert(rowsToHide,{onConflict:'user_id,notification_id',ignoreDuplicates:true});
+  if(error){alert('Bildirimler listenizden kaldırılamadı: '+error.message);return}
+ }
  notifications=notifications.filter(n=>!ids.includes(Number(n.id)));
- notificationTotal=Math.max(0,notificationTotal-ids.length);
+ notificationTotal=notifications.length;
  notificationSelectionMode=false;
  $('selectNotificationsButton').textContent='Seç';
  $('selectAllNotificationsButton').classList.add('hidden');
