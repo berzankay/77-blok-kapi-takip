@@ -694,7 +694,23 @@ function renderNotifications(){
   const detail=document.createElement('div');detail.className='hidden';detail.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid #dce3eb;white-space:pre-line;font-weight:400';
   detail.textContent='Bildirim: '+(n.type||'Kapı bildirimi')+'\nBlok: '+(n.block_code||'Belirtilmemiş')+(n.apartment_no?'\nOda kapısı: '+n.apartment_no:'')+'\nKapı değişiklikleri:\n'+(n.description||'Kapı durumu güncellendi.')+'\nTarih: '+(n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'');
   title.appendChild(state);if(notificationSelectionMode&&currentRole==='admin'){const select=document.createElement('input');select.type='checkbox';select.className='notification-select';select.value=key;select.setAttribute('aria-label','Bildirimi seç');title.prepend(select)}item.append(title,summary,date,detail);
-  item.addEventListener('click',event=>{if(event.target.classList.contains('notification-select'))return;detail.classList.toggle('hidden');if(!getReadNotificationIds().includes(key)){const next=getReadNotificationIds();next.push(key);localStorage.setItem('77_read_notifications',JSON.stringify(next));state.textContent='Okundu';state.style.background='';state.style.color=''}});
+  if(n.type==='user_joined'&&currentRole==='admin'){
+   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:12px;flex-wrap:wrap';
+   const approve=document.createElement('button');approve.type='button';approve.className='primary';approve.textContent='✓ Onayla';
+   const reject=document.createElement('button');reject.type='button';reject.className='danger-button';reject.textContent='✕ Reddet';
+   const decide=async(action)=>{approve.disabled=true;reject.disabled=true;try{
+    if(!signedInUsersCache.length)await loadSignedInUsers();
+    const fullName=(n.description||'').replace(/ görüntüleme erişimi için onay bekliyor\\.?$/,'').trim();
+    const pending=signedInUsersCache.find(u=>u.full_name===fullName&&u.approval_status==='pending');
+    if(!pending)throw new Error('Onay bekleyen kullanıcı bulunamadı. Kullanıcı listesini yenileyin.');
+    await decideInvitedUser(pending.id,pending.full_name,action);
+    await loadNotifications();
+   }catch(e){alert(e.message);approve.disabled=false;reject.disabled=false}};
+   approve.addEventListener('click',e=>{e.stopPropagation();decide('approve_user')});
+   reject.addEventListener('click',e=>{e.stopPropagation();decide('reject_user')});
+   actions.append(approve,reject);item.appendChild(actions);
+  }
+  item.addEventListener('click',event=>{if(event.target.classList.contains('notification-select')||event.target.closest('button'))return;detail.classList.toggle('hidden');if(!getReadNotificationIds().includes(key)){const next=getReadNotificationIds();next.push(key);localStorage.setItem('77_read_notifications',JSON.stringify(next));state.textContent='Okundu';state.style.background='';state.style.color=''}});
   list.appendChild(item);
  });
 }
