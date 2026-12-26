@@ -1012,6 +1012,19 @@ function goGroup(){$('blockview').classList.add('hidden');$('specialHub').classL
 async function logViewerEntry(){if(!viewerToken||sessionStorage.getItem('77_viewer_entry_logged')==='1')return;try{const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'log_viewer_open',token:viewerToken})});const result=await response.json();if(response.ok&&result.success)sessionStorage.setItem('77_viewer_entry_logged','1')}catch(e){console.warn('Giriş kaydı gönderilemedi')}}
 if(/Instagram|FBAN|FBAV|Messenger/i.test(navigator.userAgent)&&!viewerToken&&!pendingInviteToken){$('inAppBrowserHelp')?.classList.remove('hidden');}
 async function restoreSavedSession(){
+ // Existing viewer-token sessions do not need Supabase Auth JS, health checks,
+ // or company membership resolution. Open the viewer app and fetch its data directly.
+ if(viewerToken){
+  currentRole='viewer';applyRoleUI();
+  $('login').classList.add('hidden');$('inviteRegister').classList.add('hidden');
+  $('app').classList.remove('hidden');$('projectPanel').classList.add('hidden');
+  $('dashboard').classList.remove('hidden');
+  $('connbadge').textContent='Bağlanıyor...';$('connbadge').className='pill partial';
+  msg('77 blok verileri yükleniyor...');
+  await loadData();
+  if(!$('app').classList.contains('hidden'))await logViewerEntry();
+  return;
+ }
  if(!window.supabase){
   $('connbadge').textContent='Kütüphane yüklenemedi';
   $('connbadge').className='pill fault';
