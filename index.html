@@ -1074,12 +1074,58 @@ function showFaultyBlock(blockCode){
    $('overviewList').appendChild(empty);
  }
  faultyRows.forEach(r=>{
-   const d=document.createElement('div');d.className='overview-tile fault-tile';
-   d.innerHTML='<span class="fault-tile-icon" aria-label="Arıza">⚠</span><strong>'+esc(blockCode)+' · Daire '+esc(displayApartmentNumber(r))+'</strong><span class="fault-description">'+esc(r.fault_description||'Açıklama girilmemiş')+'</span>';
+   const d=document.createElement('button');d.type='button';d.className='overview-tile fault-tile';
+   const mediaCount=apartmentMedia.filter(m=>String(m.apartment_id)===String(r.id)).length+(r.photo_path?1:0);
+   d.innerHTML='<span class="fault-tile-icon" aria-label="Arıza">⚠</span><strong>'+esc(blockCode)+' · Daire '+esc(displayApartmentNumber(r))+'</strong><span class="fault-description">'+esc(r.fault_description||'Açıklama girilmemiş')+'</span><span class="fault-description">'+(mediaCount?'📷 / 🎥 '+mediaCount+' medya · Detayı aç':'Detayı aç')+'</span>';
+   d.addEventListener('click',()=>showFaultyDoorDetail(r,blockCode));
    $('overviewList').appendChild(d);
  });
  $('overview').classList.remove('hidden');
 }
+
+async function showFaultyDoorDetail(row,blockCode){
+ const apartmentNumber=displayApartmentNumber(row);
+ $('overviewTitle').textContent=blockCode+' · Daire '+apartmentNumber;
+ $('overviewList').innerHTML='';
+ $('overviewList').classList.remove('overview-grid');
+ $('overviewList').style.display='block';
+ const back=document.createElement('button');
+ back.type='button';back.className='secondary full';back.textContent='← '+blockCode+' arızalı kapılarına dön';
+ back.addEventListener('click',()=>showFaultyBlock(blockCode));
+ $('overviewList').appendChild(back);
+ const detail=document.createElement('div');detail.className='card';detail.style.margin='12px 0';
+ const heading=document.createElement('h3');heading.textContent=blockCode+' · Daire '+apartmentNumber;detail.appendChild(heading);
+ const description=document.createElement('p');description.className='muted';description.textContent=row.fault_description||'Arıza açıklaması girilmemiş.';detail.appendChild(description);
+ const mediaHeading=document.createElement('b');mediaHeading.textContent='Fotoğraf ve videolar';detail.appendChild(mediaHeading);
+ const mediaBox=document.createElement('div');mediaBox.className='door-photo';detail.appendChild(mediaBox);
+ const mediaItems=apartmentMedia.filter(m=>String(m.apartment_id)===String(row.id));
+ const allMedia=[...(row.photo_path?[{media_path:row.photo_path,media_type:/\\.(mp4|mov|m4v|webm)$/i.test(row.photo_path)?'video':'image'}]:[]),...mediaItems];
+ if(!allMedia.length){const none=document.createElement('p');none.className='muted';none.textContent='Bu daireye fotoğraf veya video eklenmemiş.';mediaBox.appendChild(none)}
+ else if(!db){const wait=document.createElement('p');wait.className='muted';wait.textContent='Medya bağlantısı şu anda açılamıyor.';mediaBox.appendChild(wait)}
+ else{
+  allMedia.forEach(m=>{
+   const wrap=document.createElement('div');wrap.style.cssText='margin:12px 0';
+   const loading=document.createElement('p');loading.className='muted';loading.textContent='Medya yükleniyor...';wrap.appendChild(loading);mediaBox.appendChild(wrap);
+   db.storage.from('door-photos').createSignedUrl(m.media_path,3600).then(({data,error})=>{
+    wrap.innerHTML='';
+    if(error||!data?.signedUrl){const err=document.createElement('p');err.className='muted';err.textContent='Bu medya şu anda görüntülenemiyor.';wrap.appendChild(err);return}
+    const isVideo=m.media_type==='video'||/\\.(mp4|mov|m4v|webm)(\\?|$)/i.test(m.media_path||'');
+    const node=document.createElement(isVideo?'video':'img');node.className='door-photo-img';
+    if(isVideo){node.controls=true;node.playsInline=true;node.preload='metadata';node.src=data.signedUrl}
+    else{node.src=data.signedUrl;node.alt='Daire '+apartmentNumber+' arıza fotoğrafı';node.loading='lazy'}
+    wrap.appendChild(node);
+   }).catch(()=>{wrap.innerHTML='<p class="muted">Medya yüklenemedi.</p>'});
+  });
+ }
+ const history=doorEvents.filter(e=>String(e.apartment_id)===String(row.id)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ if(history.length){
+  const historyTitle=document.createElement('h4');historyTitle.textContent='İşlem geçmişi';detail.appendChild(historyTitle);
+  history.forEach(e=>{const item=document.createElement('div');item.className='event-item';const name=document.createElement('b');name.textContent=eventTitle(e);item.appendChild(name);const date=document.createElement('div');date.className='event-date';date.textContent=formatEventDate(e.created_at);item.appendChild(date);if(e.description){const note=document.createElement('div');note.textContent=e.description;item.appendChild(note)}detail.appendChild(item)});
+ }
+ $('overviewList').appendChild(detail);
+ $('overview').classList.remove('hidden');
+}
+
 function closeOverview(){$('overview').classList.add('hidden');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function goHome(){$('groupview').classList.add('hidden');$('blockview').classList.add('hidden');$('specialHub').classList.add('hidden');$('home').classList.remove('hidden');$('overview').classList.add('hidden');specialMode='';$('specialHubContent').classList.add('hidden');$('hubTabBasement').classList.remove('special-tabs-active');$('hubTabService').classList.remove('special-tabs-active')}
