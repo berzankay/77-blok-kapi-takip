@@ -1099,7 +1099,7 @@ async function showFaultyDoorDetail(row,blockCode){
  const mediaHeading=document.createElement('b');mediaHeading.textContent='Fotoğraf ve videolar';detail.appendChild(mediaHeading);
  const mediaBox=document.createElement('div');mediaBox.className='door-photo';detail.appendChild(mediaBox);
  const mediaItems=apartmentMedia.filter(m=>String(m.apartment_id)===String(row.id));
- const allMedia=[...(row.photo_path?[{media_path:row.photo_path,media_type:/\\.(mp4|mov|m4v|webm)$/i.test(row.photo_path)?'video':'image'}]:[]),...mediaItems];
+ const allMedia=[...(row.photo_path?[{media_path:row.photo_path,media_type:/\.(mp4|mov|m4v|webm)$/i.test(row.photo_path)?'video':'image'}]:[]),...mediaItems];
  if(!allMedia.length){const none=document.createElement('p');none.className='muted';none.textContent='Bu daireye fotoğraf veya video eklenmemiş.';mediaBox.appendChild(none)}
  else if(!db){const wait=document.createElement('p');wait.className='muted';wait.textContent='Medya bağlantısı şu anda açılamıyor.';mediaBox.appendChild(wait)}
  else{
@@ -1109,7 +1109,7 @@ async function showFaultyDoorDetail(row,blockCode){
    db.storage.from('door-photos').createSignedUrl(m.media_path,3600).then(({data,error})=>{
     wrap.innerHTML='';
     if(error||!data?.signedUrl){const err=document.createElement('p');err.className='muted';err.textContent='Bu medya şu anda görüntülenemiyor.';wrap.appendChild(err);return}
-    const isVideo=m.media_type==='video'||/\\.(mp4|mov|m4v|webm)(\\?|$)/i.test(m.media_path||'');
+    const isVideo=m.media_type==='video'||/\.(mp4|mov|m4v|webm)(\?|$)/i.test(m.media_path||'');
     const node=document.createElement(isVideo?'video':'img');node.className='door-photo-img';
     if(isVideo){node.controls=true;node.playsInline=true;node.preload='metadata';node.src=data.signedUrl}
     else{node.src=data.signedUrl;node.alt='Daire '+apartmentNumber+' arıza fotoğrafı';node.loading='lazy'}
