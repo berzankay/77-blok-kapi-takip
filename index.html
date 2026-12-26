@@ -95,7 +95,7 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
 <div id="brandLanding" aria-label="ENEZ 77 BLOK KAPI TAKİP"><div class="brand-hero-mark"><div class="brand-hero-arc"></div><div class="brand-hero-word">ENEZ</div><div class="brand-hero-title">77 BLOK KAPI TAKİP</div><div class="brand-hero-line"></div></div></div>
 <div id="connectionCard" class="card"><div class="row"><div><b>Supabase bağlantısı</b><div class="muted">Veriler çevrim içi veritabanından alınır.</div></div><div class="actions"><span id="connbadge" class="pill missing">Bağlı değil</span><button class="secondary" onclick="logout()">Çıkış</button></div></div><div id="connmsg" class="status">Bağlantı hazırlanıyor.</div></div>
 <div id="inviteSection" class="hidden"><div id="invitePanel" class="card hidden"><b>👥 WhatsApp ile Davet Et</b><p class="muted">Genel uygulama bağlantısı WhatsApp ile paylaşılır. Kişi uygulamayı ana ekrana ekleyip ad, soyad, e-posta ve şifreyle kayıt olabilir.</p><button class="full" onclick="sendViewerInvite()">WhatsApp'tan görüntüleme daveti gönder</button><div id="inviteMsg" class="status hidden"></div></div></div>
-<div id="adminInviteSection" class="card hidden"><b>🛡️ Yönetici Davet Et</b><p class="muted">Davet edilen kişi e-posta bağlantısıyla katılır ve bu şirketin yönetici yetkilerine sahip olur. Davet yalnızca mevcut yönetici oturumuyla gönderilebilir.</p><label>Davet edilecek e-posta adresi</label><input id="adminInviteEmail" type="email" autocomplete="email" placeholder="ornek@eposta.com"><button type="button" class="full" onclick="sendAdminInvite()">Yönetici davetini e-posta ile gönder</button><div id="adminInviteMsg" class="status hidden"></div></div><div id="usersSection" class="card hidden"><div class="row"><b>🟢 Kullanıcılar</b><button class="secondary" onclick="loadSignedInUsers()">Yenile</button></div><div class="user-tabs"><button id="usersTabActive" class="active" type="button" onclick="setSignedInUsersTab('active')">Erişimi Açık</button><button id="usersTabNew" type="button" onclick="setSignedInUsersTab('new')">Erişimi Kesilen <span id="usersNewCount" class="user-tab-badge">0</span><span id="usersTabNewCount"></span></button></div><div class="user-bulk-tools"><button id="userSelectModeButton" class="secondary" type="button" onclick="toggleUserSelectionMode()">Seç</button><button id="userSelectAllButton" class="secondary hidden" type="button" onclick="selectAllVisibleUsers()">Tümünü seç</button><button id="userBulkActionButton" class="danger-button hidden" type="button" onclick="runBulkUserAction()">Seçilenleri sil</button><button id="userBulkAllButton" class="danger-button" type="button" onclick="runBulkUserAction(true)">Tümünü sil</button></div><p class="muted">İsim ve soyisim tek satırda gösterilir. Diğer işlemler için sağdaki üç noktaya dokun.</p><div id="signedInUsersList" class="user-lines"><div class="muted">Liste yüklenmedi.</div></div><div id="usersMsg" class="status hidden"></div></div>
+<div id="adminInviteSection" class="card hidden"><b>🛡️ Yönetici Davet Et</b><p class="muted">Davet edilen kişi e-posta bağlantısıyla katılır ve bu şirketin yönetici yetkilerine sahip olur. Davet yalnızca mevcut yönetici oturumuyla gönderilebilir.</p><label>Davet edilecek e-posta adresi</label><input id="adminInviteEmail" type="email" autocomplete="email" placeholder="ornek@eposta.com"><button type="button" class="full" onclick="sendAdminInvite()">Yönetici davetini e-posta ile gönder</button><div id="adminInviteMsg" class="status hidden"></div></div><div id="usersSection" class="card hidden"><div class="row"><b>🟢 Kullanıcılar</b><button class="secondary" onclick="loadSignedInUsers()">Yenile</button></div><div class="user-tabs"><button id="usersTabActive" class="active" type="button" onclick="setSignedInUsersTab('active')">Erişimi Açık</button><button id="usersTabPending" type="button" onclick="setSignedInUsersTab('pending')">Onay Bekleyen <span id="usersPendingCount" class="user-tab-badge">0</span></button><button id="usersTabNew" type="button" onclick="setSignedInUsersTab('new')">Erişimi Kesilen <span id="usersNewCount" class="user-tab-badge">0</span><span id="usersTabNewCount"></span></button></div><div class="user-bulk-tools"><button id="userSelectModeButton" class="secondary" type="button" onclick="toggleUserSelectionMode()">Seç</button><button id="userSelectAllButton" class="secondary hidden" type="button" onclick="selectAllVisibleUsers()">Tümünü seç</button><button id="userBulkActionButton" class="danger-button hidden" type="button" onclick="runBulkUserAction()">Seçilenleri sil</button><button id="userBulkAllButton" class="danger-button" type="button" onclick="runBulkUserAction(true)">Tümünü sil</button></div><p class="muted">İsim ve soyisim tek satırda gösterilir. Diğer işlemler için sağdaki üç noktaya dokun.</p><div id="signedInUsersList" class="user-lines"><div class="muted">Liste yüklenmedi.</div></div><div id="usersMsg" class="status hidden"></div></div>
 <div id="activitySection" class="card hidden"><div class="row"><b>📈 Davetli Giriş İstatistikleri</b><button type="button" class="secondary" onclick="loadViewerActivity()">Yenile</button></div><p class="muted">Son 30 gün. Bu kayıtları yalnızca Berzan hesabı görebilir.</p><div id="activitySummary" class="status">Henüz veri yüklenmedi.</div><div id="activityList" style="margin-top:10px"></div><div id="activityMsg" class="status hidden"></div></div>
 <div id="dashboard" class="hidden"><div class="card"><div class="row"><div><b>Genel durum</b><div class="muted" id="lastsync">Veriler bekleniyor</div></div><button class="secondary" onclick="loadData()">Yenile</button></div><div class="stats" style="margin-top:13px"><div class="stat"><div class="num" id="installed">0</div><div class="small">Takıldı</div></div><div class="stat"><div class="num" id="missing">0</div><div class="small">Eksik</div></div><div class="stat"><div class="num" id="fault">0</div><div class="small">Arızalı</div></div></div></div>
 <div class="card hidden" id="daireDoorLists"><b>Daire Kapıları</b><div class="groups" style="margin-top:10px">
@@ -552,7 +552,9 @@ var selectedSignedInUserIds=new Set();
 function setSignedInUsersTab(tab){
  signedInUsersTab=tab;
  $('usersTabActive')?.classList.toggle('active',tab==='active');
+ $('usersTabPending')?.classList.toggle('active',tab==='pending');
  $('usersTabNew')?.classList.toggle('active',tab==='new');
+ userSelectionMode=false;selectedSignedInUserIds.clear();
  renderSignedInUsers();
 }
 function toggleUserActions(id){
@@ -562,36 +564,42 @@ function toggleUserActions(id){
 }
 function renderSignedInUsers(){
  const list=$('signedInUsersList');if(!list)return;
- const revoked=signedInUsersCache.filter(u=>!u.is_active);
- $('usersNewCount').textContent=revoked.length;
+ const pending=signedInUsersCache.filter(u=>u.approval_status==='pending');
+ const revoked=signedInUsersCache.filter(u=>u.approval_status!=='pending'&&!u.is_active);
+ $('usersPendingCount').textContent=String(pending.length);
+ $('usersNewCount').textContent=String(revoked.length);
  $('usersTabNewCount').textContent=revoked.length?(' · '+revoked.length):'';
- const shown=signedInUsersTab==='new'?revoked:signedInUsersCache.filter(u=>u.is_active);
+ const shown=signedInUsersTab==='pending'?pending:signedInUsersTab==='new'?revoked:signedInUsersCache.filter(u=>u.is_active&&u.approval_status==='approved');
  const selectBtn=$('userSelectModeButton'),allBtn=$('userSelectAllButton'),actionBtn=$('userBulkActionButton'),allActionBtn=$('userBulkAllButton');
- if(selectBtn)selectBtn.textContent=userSelectionMode?'Seçimi iptal et':'Seç';
- if(allBtn)allBtn.classList.toggle('hidden',!userSelectionMode);
- if(actionBtn){actionBtn.classList.toggle('hidden',!userSelectionMode);actionBtn.textContent=signedInUsersTab==='new'?'Seçilenleri sil':'Seçilenlerin erişimini kes'}
- if(allActionBtn)allActionBtn.textContent=signedInUsersTab==='new'?'Tümünü sil':'Tümüne erişimi kes';
- if(allActionBtn)allActionBtn.disabled=!shown.length;
+ if(selectBtn)selectBtn.classList.toggle('hidden',signedInUsersTab==='pending');
+ if(allBtn)allBtn.classList.toggle('hidden',!userSelectionMode||signedInUsersTab==='pending');
+ if(actionBtn){actionBtn.classList.toggle('hidden',!userSelectionMode||signedInUsersTab==='pending');actionBtn.textContent=signedInUsersTab==='new'?'Seçilenleri sil':'Seçilenlerin erişimini kes'}
+ if(allActionBtn){allActionBtn.classList.toggle('hidden',signedInUsersTab==='pending');allActionBtn.textContent=signedInUsersTab==='new'?'Tümünü sil':'Tümüne erişimi kes';allActionBtn.disabled=!shown.length}
  list.innerHTML='';
- if(!shown.length){list.innerHTML='<div class="muted">'+(signedInUsersTab==='new'?'Erişimi kesilen davetli yok.':'Henüz davetli katılmadı.')+'</div>';return}
+ if(!shown.length){list.innerHTML='<div class="muted">'+(signedInUsersTab==='pending'?'Onay bekleyen başvuru yok.':signedInUsersTab==='new'?'Erişimi kesilen davetli yok.':'Henüz erişimi açık davetli yok.')+'</div>';return}
  shown.forEach(user=>{
   const item=document.createElement('div');item.className='user-line';
-  const full=(user.full_name||'').trim().replace(/\s+/g,' ');
+  const full=(user.full_name||'').trim().replace(/\\s+/g,' ');
   const parts=full.split(' '),first=parts.shift()||'İsimsiz',last=parts.join(' ');
   const name=document.createElement('div');name.className='user-line-name';
   const strong=document.createElement('b');strong.textContent=first;
   const surname=document.createElement('span');surname.textContent=last;
   name.append(strong,surname);
-  if(userSelectionMode){const check=document.createElement('input');check.type='checkbox';check.className='user-line-select';check.checked=selectedSignedInUserIds.has(String(user.id));check.setAttribute('aria-label',full+' seç');check.addEventListener('change',()=>{if(check.checked)selectedSignedInUserIds.add(String(user.id));else selectedSignedInUserIds.delete(String(user.id));item.classList.toggle('selected',check.checked)});item.classList.toggle('selected',check.checked);name.prepend(check)}
+  if(userSelectionMode&&signedInUsersTab!=='pending'){const check=document.createElement('input');check.type='checkbox';check.className='user-line-select';check.checked=selectedSignedInUserIds.has(String(user.id));check.setAttribute('aria-label',full+' seç');check.addEventListener('change',()=>{if(check.checked)selectedSignedInUserIds.add(String(user.id));else selectedSignedInUserIds.delete(String(user.id));item.classList.toggle('selected',check.checked)});item.classList.toggle('selected',check.checked);name.prepend(check)}
   const status=document.createElement('span');status.className='user-line-status '+(user.approval_status==='pending'?'pending':user.approval_status==='rejected'?'rejected':user.is_active?'approved':'inactive');
-  status.textContent=user.is_active?'Erişim açık':'Erişim kesildi';
-  const more=document.createElement('button');more.type='button';more.className='user-more';more.textContent='⋮';more.setAttribute('aria-label',full+' işlemleri');more.addEventListener('click',()=>toggleUserActions(user.id));
-  const menu=document.createElement('div');menu.className='user-action-menu hidden';menu.dataset.for=String(user.id);
-  if(user.is_active){
-   const revoke=document.createElement('button');revoke.type='button';revoke.textContent='Erişimi Kes';revoke.addEventListener('click',()=>revokeInvitedUser(user.id,user.full_name));menu.appendChild(revoke);
+  status.textContent=user.approval_status==='pending'?'Onay bekliyor':user.approval_status==='rejected'?'Reddedildi':user.is_active?'Erişim açık':'Erişim kesildi';
+  const right=document.createElement('div');right.className='user-line-right';right.append(status);
+  if(user.approval_status==='pending'){
+   const approve=document.createElement('button');approve.type='button';approve.className='primary';approve.textContent='✓ Onayla';approve.addEventListener('click',()=>decideInvitedUser(user.id,user.full_name,'approve_user'));
+   const reject=document.createElement('button');reject.type='button';reject.className='danger-button';reject.textContent='✕ Reddet';reject.addEventListener('click',()=>decideInvitedUser(user.id,user.full_name,'reject_user'));
+   right.append(approve,reject);
+  }else{
+   const more=document.createElement('button');more.type='button';more.className='user-more';more.textContent='⋮';more.setAttribute('aria-label',full+' işlemleri');more.addEventListener('click',()=>toggleUserActions(user.id));
+   const menu=document.createElement('div');menu.className='user-action-menu hidden';menu.dataset.for=String(user.id);
+   if(user.is_active){const revoke=document.createElement('button');revoke.type='button';revoke.textContent='Erişimi Kes';revoke.addEventListener('click',()=>revokeInvitedUser(user.id,user.full_name));menu.appendChild(revoke)}
+   const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='Erişimi Sil';remove.addEventListener('click',()=>deleteInvitedUser(user.id,user.full_name));menu.appendChild(remove);
+   right.append(more,menu);
   }
-  const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='Erişimi Sil';remove.addEventListener('click',()=>deleteInvitedUser(user.id,user.full_name));menu.appendChild(remove);
-  const right=document.createElement('div');right.className='user-line-right';right.append(status,more,menu);
   item.append(name,right);list.appendChild(item);
  });
 }
