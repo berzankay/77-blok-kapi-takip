@@ -1029,15 +1029,55 @@ function showOverview(type){
  if(type==='partial'){title='Takılı ama eksik bloklar';items=all.filter(x=>x.partial);}
  if(type==='complete'){title='Tamamlanan bloklar';items=all.filter(x=>x.complete);}
  if(type==='none'){title='Hiç takılmayan bloklar';items=all.filter(x=>x.none);}
- if(type==='faulty'){title='Arızalı kapılar';items=rows.filter(x=>!isCaretakerApartment(x)&&x.door_status==='faulty');}
- $('overviewTitle').textContent=title;$('overviewList').innerHTML='';$('overviewList').classList.add('overview-grid');$('overviewList').style.display='grid';$('overviewList').style.gridTemplateColumns='repeat(2,minmax(0,1fr))';$('overviewList').style.gap='10px';
+ if(type==='faulty'){title='Arızalı Kapılar · Bloklar';items=all.filter(x=>x.faulty>0);}
+ $('overviewTitle').textContent=title;
+ $('overviewList').innerHTML='';
+ $('overviewList').classList.add('overview-grid');
+ $('overviewList').style.display='grid';
+ $('overviewList').style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+ $('overviewList').style.gap='10px';
  if(type==='faulty'){
-   if(!items.length)$('overviewList').innerHTML='<p class="muted">Arızalı kapı yok.</p>';
-   items.forEach(r=>{const d=document.createElement('button');d.type='button';d.className='overview-tile fault-tile';d.innerHTML='<span class="fault-tile-icon" aria-label="Arıza">⚠</span><strong>'+esc(r.block_code)+' · Daire '+esc(displayApartmentNumber(r))+'</strong><span class="fault-description">'+esc(r.fault_description||'Açıklama girilmemiş')+'</span>';d.onclick=()=>{openBlock(r.block_code);$('filter').value='faulty';renderRecords();const target=Array.from($('records').querySelectorAll('[data-apartment-id]')).find(el=>el.dataset.apartmentId===String(r.id));$('blockview').classList.add('hidden');$('overviewTitle').textContent=r.block_code+' · Daire '+cleanApartmentNumber(r.apartment_number);$('overviewList').innerHTML='';const back=document.createElement('button');back.type='button';back.className='secondary';back.textContent='← Arızalı kapılar listesine dön';back.onclick=()=>showOverview('faulty');$('overviewList').appendChild(back);if(target){target.style.marginTop='12px';$('overviewList').appendChild(target)}else{$('overviewList').insertAdjacentHTML('beforeend','<p class="muted">Daire kaydı açılamadı. Listeye dönüp tekrar deneyin.</p>')}};$('overviewList').appendChild(d)});
- } else {
+   if(!items.length)$('overviewList').innerHTML='<p class="muted">Arızalı kapı bulunan blok yok.</p>';
+   items.forEach(x=>{
+     const b=document.createElement('button');
+     b.type='button';b.className='overview-tile fault-tile';
+     b.innerHTML='<strong>'+esc(x.name)+'</strong><span>🔴 '+x.faulty+' arızalı kapı</span>';
+     b.onclick=()=>showFaultyBlock(x.name);
+     $('overviewList').appendChild(b);
+   });
+ }else{
    if(!items.length)$('overviewList').innerHTML='<p class="muted">Bu listede blok bulunamadı.</p>';
-   items.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='overview-tile '+(x.complete?'installed':x.none?'never-installed':'partial');const status=x.none?'Hiç takılmadı':x.complete?'Tamamlandı':'Eksik: '+x.missing;b.innerHTML='<strong>'+esc(x.name)+'</strong><span>'+x.installed+'/'+x.total+' takılı</span><span>'+status+'</span>';b.onclick=()=>{openBlock(x.name,type==='none');$('filter').value=type==='partial'||type==='none'?'missing':'all';renderRecords()};$('overviewList').appendChild(b)});
+   items.forEach(x=>{
+     const b=document.createElement('button');b.type='button';b.className='overview-tile '+(x.complete?'installed':x.none?'never-installed':'partial');
+     const status=x.none?'Hiç takılmadı':x.complete?'Tamamlandı':'Eksik: '+x.missing;
+     b.innerHTML='<strong>'+esc(x.name)+'</strong><span>'+x.installed+'/'+x.total+' takılı</span><span>'+status+'</span>';
+     b.onclick=()=>{openBlock(x.name,type==='none');$('filter').value=type==='partial'||type==='none'?'missing':'all';renderRecords()};
+     $('overviewList').appendChild(b);
+   });
  }
+ $('overview').classList.remove('hidden');
+}
+function showFaultyBlock(blockCode){
+ const faultyRows=blockApartmentRows(blockCode).filter(r=>r.door_status==='faulty').sort(compareApartmentRows);
+ $('overviewTitle').textContent=blockCode+' · Arızalı Kapılar ('+faultyRows.length+')';
+ $('overviewList').innerHTML='';
+ $('overviewList').classList.add('overview-grid');
+ $('overviewList').style.display='grid';
+ $('overviewList').style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+ $('overviewList').style.gap='10px';
+ const back=document.createElement('button');
+ back.type='button';back.className='secondary full';back.style.gridColumn='1 / -1';
+ back.textContent='← Blok listesine dön';back.onclick=()=>showOverview('faulty');
+ $('overviewList').appendChild(back);
+ if(!faultyRows.length){
+   const empty=document.createElement('p');empty.className='muted';empty.textContent='Bu blokta arızalı kapı yok.';
+   $('overviewList').appendChild(empty);
+ }
+ faultyRows.forEach(r=>{
+   const d=document.createElement('div');d.className='overview-tile fault-tile';
+   d.innerHTML='<span class="fault-tile-icon" aria-label="Arıza">⚠</span><strong>'+esc(blockCode)+' · Daire '+esc(displayApartmentNumber(r))+'</strong><span class="fault-description">'+esc(r.fault_description||'Açıklama girilmemiş')+'</span>';
+   $('overviewList').appendChild(d);
+ });
  $('overview').classList.remove('hidden');
 }
 function closeOverview(){$('overview').classList.add('hidden');}
