@@ -106,7 +106,7 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
 <button class="group" onclick="showOverview('none')">⚪ Hiç takılmayan bloklar <span id="noneCount"></span></button>
 </div></div>
 <div id="caretakerSection" class="card hidden"><div class="row"><b>🔵 Kapıcı Daireleri</b><button type="button" class="secondary" onclick="goBackFromCaretakers()">← Geri</button></div><div class="row" style="margin-top:8px"><span class="muted">Genel konutlardan ayrı takip edilir.</span><span class="pill" style="background:#e5f1ff;color:#164f87">10 daire</span></div><div class="groups" style="margin-top:12px"><button class="group" onclick="renderCaretakerApartments('all')">Tümü <span id="caretakerAllCount">10</span></button><button class="group" onclick="renderCaretakerApartments('installed')">🟢 Takıldı <span id="caretakerInstalledCount">0</span></button><button class="group" onclick="renderCaretakerApartments('missing')">🟡 Eksik <span id="caretakerMissingCount">0</span></button><button class="group" onclick="renderCaretakerApartments('faulty')">🔴 Arızalı <span id="caretakerFaultyCount">0</span></button></div><div id="caretakerList" class="overview-grid"></div></div>
-<div id="specialHub" class="card hidden"><b>Özel kapı takibi</b><p class="muted" style="margin-top:8px">Kapı türünü sol üst menüden seçebilirsin.</p><div class="hidden"><button id="hubTabBasement" type="button"></button><button id="hubTabService" type="button"></button></div><div id="specialHubContent" class="hidden"><div id="specialHubSummary" class="stats" style="margin-top:12px"></div><p class="muted" id="specialHubHint"></p><div class="blocklist" id="specialHubGroups"></div><div class="row hidden" id="specialHubGroupBar" style="margin-top:12px"><button type="button" class="secondary" id="specialHubBackGroups">← Gruplar</button><b id="specialHubGroupTitle"></b></div><div class="blocklist" id="specialHubBlocks"></div></div></div>
+<div id="specialHub" class="card hidden"><b>Özel kapı takibi</b><p class="muted" style="margin-top:8px">Kapı türünü sol üst menüden seçebilirsin.</p><div class="hidden"><button id="hubTabBasement" type="button"></button><button id="hubTabService" type="button"></button></div><div id="specialHubContent" class="hidden"><div id="specialHubSummary" class="stats" style="margin-top:12px"></div><div id="specialHubFilters" class="groups" style="margin:14px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px"><button type="button" class="group" data-special-filter="all">Tüm bloklar</button><button type="button" class="group" data-special-filter="partial">🟡 Takıldı ama eksik</button><button type="button" class="group" data-special-filter="faulty">🔴 Arızalı kapılar</button><button type="button" class="group" data-special-filter="complete">🟢 Tamamlanan bloklar</button><button type="button" class="group" data-special-filter="none">⚪ Hiç takılmayanlar</button></div><p class="muted" id="specialHubHint"></p><div class="blocklist" id="specialHubGroups"></div><div class="row hidden" id="specialHubGroupBar" style="margin-top:12px"><button type="button" class="secondary" id="specialHubBackGroups">← Gruplar</button><b id="specialHubGroupTitle"></b></div><div class="blocklist" id="specialHubBlocks"></div></div></div>
 <div id="shelterSection" class="card hidden">
  <div class="row"><b>🛡️ Sığınak Odaları</b><span class="pill installed">Ayrı takip</span></div>
  <p class="muted">Yalnızca sığınağı bulunan blokları buraya ekleyin. Sığınak kayıtları diğer kapı takiplerinden bağımsızdır.</p>
@@ -152,7 +152,7 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
 <script>
 const SUPABASE_URL='https://ftcjefjmgpswiiafgnsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_0ZHKJvVboPclHbR0MPO7Uw_TVgn1YsJ';
-var specialMode='';let activityOwner=false,activityStatsCache=[];let groups={A:23,C:13,DK:19,GK:15,GB:7};let layoutSettings={},db=null,rows=[],projects=[],currentProjectId=null,apartmentMedia=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer',currentOrganizationId=null,currentOrganizationName='',notificationSelectionMode=false;const companyJoinFromUrl=new URLSearchParams(location.search).get('new_company')==='1';const inviteFromUrl=new URLSearchParams(location.search).get('invite')||'';const viewerFromUrl=new URLSearchParams(location.search).get('viewer')||'';let viewerToken=viewerFromUrl||(inviteFromUrl?'':(localStorage.getItem('77_viewer_access')||''));let pendingInviteToken='';if(inviteFromUrl){localStorage.removeItem('77_pending_invite');localStorage.removeItem('77_viewer_invite');}if(viewerToken)localStorage.setItem('77_viewer_access',viewerToken);if(pendingInviteToken)localStorage.removeItem('77_viewer_invite');if(inviteFromUrl&&!viewerToken){localStorage.setItem('77_pending_invite',inviteFromUrl)}else if(inviteFromUrl&&viewerToken){history.replaceState({},document.title,location.pathname+'?viewer='+encodeURIComponent(viewerToken))}const $=id=>document.getElementById(id);
+var specialMode='',specialHubFilter='all';let activityOwner=false,activityStatsCache=[];let groups={A:23,C:13,DK:19,GK:15,GB:7};let layoutSettings={},db=null,rows=[],projects=[],currentProjectId=null,apartmentMedia=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer',currentOrganizationId=null,currentOrganizationName='',notificationSelectionMode=false;const companyJoinFromUrl=new URLSearchParams(location.search).get('new_company')==='1';const inviteFromUrl=new URLSearchParams(location.search).get('invite')||'';const viewerFromUrl=new URLSearchParams(location.search).get('viewer')||'';let viewerToken=viewerFromUrl||(inviteFromUrl?'':(localStorage.getItem('77_viewer_access')||''));let pendingInviteToken='';if(inviteFromUrl){localStorage.removeItem('77_pending_invite');localStorage.removeItem('77_viewer_invite');}if(viewerToken)localStorage.setItem('77_viewer_access',viewerToken);if(pendingInviteToken)localStorage.removeItem('77_viewer_invite');if(inviteFromUrl&&!viewerToken){localStorage.setItem('77_pending_invite',inviteFromUrl)}else if(inviteFromUrl&&viewerToken){history.replaceState({},document.title,location.pathname+'?viewer='+encodeURIComponent(viewerToken))}const $=id=>document.getElementById(id);
 function copyInviteForSafari(){const token=pendingInviteToken||new URLSearchParams(location.search).get('invite')||'';const url=token?location.origin+location.pathname+'?invite='+encodeURIComponent(token):location.href;try{navigator.clipboard.writeText(url).then(()=>{const out=$('inviteRegisterMsg');if(out)out.textContent='Davet bağlantısı kopyalandı. Safari’yi açıp adres çubuğuna yapıştırın.'}).catch(()=>{const out=$('inviteRegisterMsg');if(out)out.textContent='Bağlantıyı kopyalayamadık. Davet linkini Safari’de açmanız gerekiyor.'})}catch(e){const out=$('inviteRegisterMsg');if(out)out.textContent='Davet bağlantısını Safari’de açın.'}}
 function createDbClient(){return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
 function setViewerHomeScreenLaunch(token){
@@ -764,15 +764,45 @@ async function loadSpecialDoors(){
  specialDoors=(data||[]).map(d=>({...d,block_code:d.buildings?.block_code||''}));
 }
 // specialMode is initialized at script start.
+function specialBlockFilterStats(blockCode,type){
+ const a=specialDoors.filter(d=>d.door_type===type&&d.block_code===blockCode);
+ return {total:a.length,installed:a.filter(d=>d.door_status==='installed').length,missing:a.filter(d=>d.door_status==='missing').length,faulty:a.filter(d=>d.door_status==='faulty').length};
+}
+function matchesSpecialBlockFilter(stats,filter){
+ if(filter==='partial')return stats.installed>0&&stats.missing>0;
+ if(filter==='faulty')return stats.faulty>0;
+ if(filter==='complete')return stats.total>0&&stats.installed===stats.total;
+ if(filter==='none')return stats.total>0&&stats.installed===0&&stats.faulty===0;
+ return true;
+}
+function setSpecialHubFilter(filter){
+ specialHubFilter=filter;
+ document.querySelectorAll('[data-special-filter]').forEach(b=>b.classList.toggle('special-tabs-active',b.dataset.specialFilter===filter));
+ $('specialHubGroups').classList.remove('hidden');$('specialHubGroupBar').classList.add('hidden');$('specialHubBlocks').innerHTML='';
+ showSpecialHub(specialMode);
+}
+document.querySelectorAll('[data-special-filter]').forEach(b=>b.addEventListener('click',()=>setSpecialHubFilter(b.dataset.specialFilter)));
 function showSpecialHub(type){
  specialMode=type;$('specialHubContent').classList.remove('hidden');$('hubTabBasement').classList.toggle('special-tabs-active',type==='basement');$('hubTabService').classList.toggle('special-tabs-active',type==='service');
- const all=specialDoors.filter(d=>d.door_type===type),n=s=>all.filter(d=>d.door_status===s).length,total=all.length,ins=n('installed'),mis=n('missing'),fault=n('faulty');
+ const all=specialDoors.filter(d=>d.door_type===type),n=status=>all.filter(d=>d.door_status===status).length,total=all.length,ins=n('installed'),mis=n('missing'),fault=n('faulty');
  $('specialHubSummary').innerHTML='<div class="stat"><div class="num">'+total+'</div><div class="small">Toplam kapı</div></div><div class="stat"><div class="num">'+ins+'</div><div class="small">Takıldı</div></div><div class="stat"><div class="num">'+mis+'</div><div class="small">Eksik</div></div><div class="stat"><div class="num">'+fault+'</div><div class="small">Arızalı</div></div>';
- $('specialHubHint').textContent=(type==='basement'?'Bodrum Kapıları':'Servis Kapıları')+' · Önce grup seç, sonra blokları görüntüle.';$('specialHubGroups').classList.remove('hidden');$('specialHubGroupBar').classList.add('hidden');$('specialHubBlocks').innerHTML='';
- const el=$('specialHubGroups');el.innerHTML='';Object.keys(groups).forEach(g=>{const b=document.createElement('button');b.className='blockbtn';b.innerHTML='<b>'+g+' Blok</b><br><span class="small">'+groups[g]+' blok</span>';b.onclick=()=>showSpecialGroup(g,type);el.appendChild(b)});
+ $('specialHubHint').textContent=(type==='basement'?'Bodrum Kapıları':'Servis Kapıları')+' · Durum sekmesini seç, ardından grup ve bloğu aç.';
+ $('specialHubFilters').classList.remove('hidden');
+ document.querySelectorAll('[data-special-filter]').forEach(b=>b.classList.toggle('special-tabs-active',b.dataset.specialFilter===specialHubFilter));
+ $('specialHubGroups').classList.remove('hidden');$('specialHubGroupBar').classList.add('hidden');$('specialHubBlocks').innerHTML='';
+ const el=$('specialHubGroups');el.innerHTML='';
+ Object.keys(groups).forEach(g=>{
+  const names=[...new Set(rows.map(r=>r.block_code).filter(name=>blockGroupKey(name)===g))];
+  const matching=names.filter(name=>matchesSpecialBlockFilter(specialBlockFilterStats(name,type),specialHubFilter));
+  if(!matching.length)return;
+  const b=document.createElement('button');b.className='blockbtn';
+  b.innerHTML='<b>'+g+' Blok</b><br><span class="small">'+matching.length+' blok</span>';
+  b.onclick=()=>showSpecialGroup(g,type);el.appendChild(b);
+ });
+ if(!el.children.length)el.innerHTML='<p class="muted">Bu durumda blok bulunamadı.</p>';
 }
 function showSpecialGroup(g,type){
- const all=specialDoors.filter(d=>d.door_type===type),names=[...new Set(rows.map(r=>r.block_code).filter(name=>String(name).toUpperCase().startsWith(g)))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true})),el=$('specialHubBlocks');$('specialHubGroups').classList.add('hidden');$('specialHubGroupBar').classList.remove('hidden');$('specialHubGroupTitle').textContent=g+' Blok';el.innerHTML='';
+ const all=specialDoors.filter(d=>d.door_type===type),names=[...new Set(rows.map(r=>r.block_code).filter(name=>blockGroupKey(name)===g))].filter(name=>matchesSpecialBlockFilter(specialBlockFilterStats(name,type),specialHubFilter)).sort((a,b)=>a.localeCompare(b,'tr',{numeric:true})),el=$('specialHubBlocks');$('specialHubGroups').classList.add('hidden');$('specialHubGroupBar').classList.remove('hidden');$('specialHubGroupTitle').textContent=g+' Blok';el.innerHTML='';
  names.forEach(name=>{const doors=all.filter(d=>d.block_code===name),ci=countSpecial(doors),b=document.createElement('button');const tone=doors.length>0&&ci.installed===doors.length?'installed':(ci.installed===0&&ci.faulty===0?'never-installed':'partial');b.className='blockbtn '+tone;b.innerHTML='<b>'+name+'</b><br><span class="small">'+doors.length+' kapı · '+ci.installed+' takıldı · '+ci.missing+' eksik · '+ci.faulty+' arızalı</span>';b.onclick=()=>openSpecialBlock(name,type);el.appendChild(b)});
 }
 $('specialHubBackGroups').addEventListener('click',()=>showSpecialHub(specialMode));
