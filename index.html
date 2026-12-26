@@ -73,7 +73,7 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
 <section id="login" class="card"><h2>Güvenli giriş</h2><p class="muted">Şirket hesabınızla giriş yapın. Her şirket yalnızca kendi projelerini ve kayıtlarını görür.</p>
 <label>Kullanıcı hesabı (e-posta)</label><input id="email" type="email" autocomplete="username" placeholder="Şirket hesabı e-posta adresi">
 <label>Supabase hesap şifresi</label><input id="password" type="password" autocomplete="current-password" placeholder="Hesap şifreniz">
-<button id="loginButton" class="full" type="button" onclick="performLogin()">Giriş yap</button><p id="loginerr" class="muted"></p><div id="inAppBrowserHelp" class="card hidden" style="background:#fff4d8;color:#654900"><b>📲 Davet bağlantısı Instagram içinden açılmış olabilir.</b><p class="muted">Davetli girişi için e-posta ve şifre kullanmayın. Instagram tarayıcısından çıkıp davet bağlantısını Safari’de açın. Adınızı yazıp giriş yaptıktan sonra Safari Paylaş → Ana Ekrana Ekle adımlarını uygulayın.</p></div></section><section id="companyRegister" class="card hidden" hidden><h2>Yeni şirket kaydı</h2><p class="muted">Şirketiniz için ayrı bir alan açılır. Kayıtlarınız diğer şirketlerden ayrılır.</p><label>Şirket adı</label><input id="registerCompanyName" maxlength="120" placeholder="Örn. Kayabeyli İnşaat"><label>Şirket kullanıcı adı</label><input id="registerCompanyUsername" maxlength="40" autocomplete="username" placeholder="Örn. kayabeyliinsaat"><label>Giriş e-posta adresi</label><input id="registerCompanyEmail" type="email" autocomplete="email" placeholder="E-posta adresi"><label>Şifre (en az 8 karakter)</label><input id="registerCompanyPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Güçlü bir şifre belirleyin"><button id="registerCompanyButton" class="full" type="button">Şirket hesabını oluştur</button><button id="hideCompanyRegister" class="full secondary" type="button">Giriş ekranına dön</button><p id="companyRegisterMsg" class="muted"></p></section>
+<button id="loginButton" class="full" type="button" onclick="performLogin()">Giriş yap</button><button class="full secondary" type="button" onclick="toggleViewerSignup(true)">Yeni hesap oluştur</button><div id="viewerSignup" class="card hidden" style="margin-top:12px"><h3>Yeni kullanıcı kaydı</h3><label>Ad</label><input id="signupFirstName" autocomplete="given-name" maxlength="40" placeholder="Adınız"><label>Soyad</label><input id="signupLastName" autocomplete="family-name" maxlength="40" placeholder="Soyadınız"><label>E-posta</label><input id="signupEmail" type="email" autocomplete="email" placeholder="E-posta adresiniz"><label>Şifre (en az 8 karakter)</label><input id="signupPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Şifre oluşturun"><button class="full" type="button" onclick="registerViewer()">Kayıt ol</button><button class="full secondary" type="button" onclick="toggleViewerSignup(false)">Giriş ekranına dön</button><p id="signupMsg" class="muted"></p></div><p id="loginerr" class="muted"></p><div id="inAppBrowserHelp" class="card hidden" style="background:#fff4d8;color:#654900"><b>📲 Davet bağlantısı Instagram içinden açılmış olabilir.</b><p class="muted">Davetli girişi için e-posta ve şifre kullanmayın. Instagram tarayıcısından çıkıp davet bağlantısını Safari’de açın. Adınızı yazıp giriş yaptıktan sonra Safari Paylaş → Ana Ekrana Ekle adımlarını uygulayın.</p></div></section><section id="companyRegister" class="card hidden" hidden><h2>Yeni şirket kaydı</h2><p class="muted">Şirketiniz için ayrı bir alan açılır. Kayıtlarınız diğer şirketlerden ayrılır.</p><label>Şirket adı</label><input id="registerCompanyName" maxlength="120" placeholder="Örn. Kayabeyli İnşaat"><label>Şirket kullanıcı adı</label><input id="registerCompanyUsername" maxlength="40" autocomplete="username" placeholder="Örn. kayabeyliinsaat"><label>Giriş e-posta adresi</label><input id="registerCompanyEmail" type="email" autocomplete="email" placeholder="E-posta adresi"><label>Şifre (en az 8 karakter)</label><input id="registerCompanyPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Güçlü bir şifre belirleyin"><button id="registerCompanyButton" class="full" type="button">Şirket hesabını oluştur</button><button id="hideCompanyRegister" class="full secondary" type="button">Giriş ekranına dön</button><p id="companyRegisterMsg" class="muted"></p></section>
 <section id="inviteRegister" class="card hidden"><h2>77 BLOK KAPI TAKİP</h2><p class="muted">Davetli girişi için yalnızca adınızı ve soyadınızı yazın. E-posta veya şifre gerekmez. iPhone’da davet bağlantısını Safari’de açın; girişten sonra Safari Paylaş → Ana Ekrana Ekle yapın.</p><button class="full secondary" type="button" onclick="copyInviteForSafari()">Safari’de açmak için davet bağlantısını kopyala</button><label>Ad Soyad</label><input id="inviteFullName" type="text" autocomplete="name" maxlength="80" placeholder="Adınız Soyadınız"><button class="full" type="button" onclick="registerViewer()">Giriş Yap</button><p id="inviteRegisterMsg" class="muted"></p></section>
 <section id="app" class="hidden"><div id="activeCompanyLabel" class="muted" style="padding:8px 14px;text-align:center;font-weight:700"></div>
 <section id="projectPanel" class="card hidden"><div class="row"><b>🏗️ Şirket projeleri</b><span class="pill installed" id="projectCountLabel">0 proje</span></div><p class="muted">Bu alanda yalnızca kendi şirketinizin projeleri görünür. Başka şantiyeler kendi hesaplarını ve projelerini ayrı oluşturur.</p><label>Aktif proje</label><select id="projectSelect"><option value="">Proje seçin</option></select><label>Yeni proje adı</label><input id="newProjectName" maxlength="160" placeholder="Örn. 2. Etap 600 Konut Projesi"><label>Proje açıklaması (isteğe bağlı)</label><input id="newProjectDescription" maxlength="500" placeholder="Şantiye / etap bilgisi"><button type="button" class="full" onclick="createProject()">Yeni proje oluştur</button><div class="card" style="margin-top:16px"><b>🎨 Şirket logosu oluştur</b><p class="muted">Şirket adınızı yazın. Uygulama otomatik logo taslağı oluşturur. Şirket yöneticilerinden biri tasarımı seçtiğinde tüm yetkililerde aynı logo görünür.</p><label>Logoda görünecek şirket adı</label><input id="companyLogoText" maxlength="28" placeholder="Örn. SRL İNŞAAT" oninput="previewCompanyLogo()"><label>Logo tasarımı</label><select id="companyLogoStyle" onchange="previewCompanyLogo()"><option value="navy">Lacivert – kurumsal</option><option value="blue">Mavi – modern</option><option value="gold">Altın – premium</option></select><div id="companyLogoPreview" style="margin:12px auto;padding:22px 12px;max-width:280px;border-radius:18px;background:#10243a;color:white;text-align:center;font-size:25px;font-weight:850;letter-spacing:1px">SRL İNŞAAT</div><button type="button" class="full" onclick="saveCompanyLogo()">Seçilen logoyu şirkete uygula</button><p id="companyLogoMsg" class="muted"></p></div><p id="projectPanelMsg" class="muted"></p></section>
@@ -152,7 +152,7 @@ body:has(#app:not(.hidden)) main{max-width:none;min-height:100dvh;padding:0;disp
 <script>
 const SUPABASE_URL='https://ftcjefjmgpswiiafgnsu.supabase.co';
 const SUPABASE_KEY='sb_publishable_0ZHKJvVboPclHbR0MPO7Uw_TVgn1YsJ';
-var specialMode='';let activityOwner=false,activityStatsCache=[];let groups={A:23,C:13,DK:19,GK:15,GB:7};let layoutSettings={},db=null,rows=[],projects=[],currentProjectId=null,apartmentMedia=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer',currentOrganizationId=null,currentOrganizationName='',notificationSelectionMode=false;const companyJoinFromUrl=new URLSearchParams(location.search).get('new_company')==='1';const inviteFromUrl=new URLSearchParams(location.search).get('invite')||'';const viewerFromUrl=new URLSearchParams(location.search).get('viewer')||'';let viewerToken=viewerFromUrl||(inviteFromUrl?'':(localStorage.getItem('77_viewer_access')||''));let pendingInviteToken=inviteFromUrl||(viewerToken?'':(localStorage.getItem('77_pending_invite')||localStorage.getItem('77_viewer_invite')||''));if(inviteFromUrl){localStorage.removeItem('77_viewer_access');localStorage.removeItem('77_pending_invite');}if(viewerToken)localStorage.setItem('77_viewer_access',viewerToken);if(pendingInviteToken)localStorage.removeItem('77_viewer_invite');if(inviteFromUrl&&!viewerToken){localStorage.setItem('77_pending_invite',inviteFromUrl)}else if(inviteFromUrl&&viewerToken){history.replaceState({},document.title,location.pathname+'?viewer='+encodeURIComponent(viewerToken))}const $=id=>document.getElementById(id);
+var specialMode='';let activityOwner=false,activityStatsCache=[];let groups={A:23,C:13,DK:19,GK:15,GB:7};let layoutSettings={},db=null,rows=[],projects=[],currentProjectId=null,apartmentMedia=[],doorEvents=[],specialDoors=[],notifications=[],notificationTotal=0,sketchZoom=1,currentSpecialTab='basement',currentGroup='',currentBlock='',bulkSelectMode=false,currentRole='viewer',currentOrganizationId=null,currentOrganizationName='',notificationSelectionMode=false;const companyJoinFromUrl=new URLSearchParams(location.search).get('new_company')==='1';const inviteFromUrl=new URLSearchParams(location.search).get('invite')||'';const viewerFromUrl=new URLSearchParams(location.search).get('viewer')||'';let viewerToken=viewerFromUrl||(inviteFromUrl?'':(localStorage.getItem('77_viewer_access')||''));let pendingInviteToken='';if(inviteFromUrl){localStorage.removeItem('77_pending_invite');localStorage.removeItem('77_viewer_invite');}if(viewerToken)localStorage.setItem('77_viewer_access',viewerToken);if(pendingInviteToken)localStorage.removeItem('77_viewer_invite');if(inviteFromUrl&&!viewerToken){localStorage.setItem('77_pending_invite',inviteFromUrl)}else if(inviteFromUrl&&viewerToken){history.replaceState({},document.title,location.pathname+'?viewer='+encodeURIComponent(viewerToken))}const $=id=>document.getElementById(id);
 function copyInviteForSafari(){const token=pendingInviteToken||new URLSearchParams(location.search).get('invite')||'';const url=token?location.origin+location.pathname+'?invite='+encodeURIComponent(token):location.href;try{navigator.clipboard.writeText(url).then(()=>{const out=$('inviteRegisterMsg');if(out)out.textContent='Davet bağlantısı kopyalandı. Safari’yi açıp adres çubuğuna yapıştırın.'}).catch(()=>{const out=$('inviteRegisterMsg');if(out)out.textContent='Bağlantıyı kopyalayamadık. Davet linkini Safari’de açmanız gerekiyor.'})}catch(e){const out=$('inviteRegisterMsg');if(out)out.textContent='Davet bağlantısını Safari’de açın.'}}
 function createDbClient(){return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
 function setViewerHomeScreenLaunch(token){
@@ -185,7 +185,7 @@ window.addEventListener('unhandledrejection',event=>{
  if(status)msg('Bağlantı işlemi tamamlanamadı: '+(event.reason?.message||String(event.reason)),'error');
 });
 async function resolveCompanyMembership(user){activityOwner=String(user.email||'').toLowerCase()==='berzankayabeyli@gmail.com';const {data:membership,error}=await db.from('organization_members').select('organization_id,role,organizations(name)').eq('user_id',user.id).limit(1).single();if(error)throw new Error('Bu kullanıcıya bağlı şirket bulunamadı: '+error.message);currentOrganizationId=membership.organization_id;currentOrganizationName=membership.organizations?.name||'Şirket hesabı';await loadCompanyLogo();currentRole=['owner','admin'].includes(membership.role)?'admin':'viewer';$('activeCompanyLabel').textContent='🏢 '+currentOrganizationName;applyRoleUI();}
-async function performLogin(){const button=$('loginButton'),errorBox=$('loginerr');if(button.dataset.busy==='1')return;button.dataset.busy='1';button.disabled=true;button.textContent='Giriş kontrol ediliyor...';errorBox.textContent='';try{const email=$('email').value.trim().toLowerCase(),password=$('password').value;if(!email||!password)throw new Error('E-posta ve hesap şifrenizi girin.');if(!window.supabase)throw new Error('Supabase kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.');db=createDbClient();const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.session)throw new Error('Giriş oturumu oluşturulamadı.');await resolveCompanyMembership(data.user);await loadProjects();$('login').classList.add('hidden');$('app').classList.remove('hidden');if(projects.length){currentProjectId=projects[0].id;await loadData()}else{openProjectManager(true)}}catch(e){errorBox.textContent='Giriş başarısız: '+(e?.message||String(e));db=null}finally{button.dataset.busy='0';button.disabled=false;button.textContent='Giriş yap'}}
+async function performLogin(){const button=$('loginButton'),errorBox=$('loginerr');if(button.dataset.busy==='1')return;button.dataset.busy='1';button.disabled=true;button.textContent='Giriş kontrol ediliyor...';errorBox.textContent='';try{const email=$('email').value.trim().toLowerCase(),password=$('password').value;if(!email||!password)throw new Error('E-posta ve hesap şifrenizi girin.');if(!window.supabase)throw new Error('Supabase kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edin.');db=createDbClient();const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;if(!data.session)throw new Error('Giriş oturumu oluşturulamadı.');try{await resolveCompanyMembership(data.user);await loadProjects();$('login').classList.add('hidden');$('app').classList.remove('hidden');if(projects.length){currentProjectId=projects[0].id;await loadData()}else{openProjectManager(true)}}catch(companyError){const fullName=String(data.user.user_metadata?.full_name||'').trim();await linkAuthViewer(data.session,fullName)}}catch(e){errorBox.textContent='Giriş başarısız: '+(e?.message||String(e));db=null}finally{button.dataset.busy='0';button.disabled=false;button.textContent='Giriş yap'}}
 async function logout(){try{if(db)await db.auth.signOut()}catch(e){}db=null;rows=[];projects=[];currentProjectId=null;currentRole='viewer';currentOrganizationId=null;currentOrganizationName='';activityOwner=false;activityStatsCache=[];$('activeCompanyLabel').textContent='';if(viewerToken){localStorage.removeItem('77_viewer_access');viewerToken=''}$('invitePanel').classList.add('hidden');$('app').classList.add('hidden');$('dashboard').classList.add('hidden');$('login').classList.remove('hidden');$('inviteRegister').classList.add('hidden');$('password').value='';$('loginerr').textContent='Oturum kapatıldı.'}
 function createCompanyInviteLink(){if(currentRole!=='admin'){$('companyInviteMsg').textContent='Bu işlem için şirket yöneticisi yetkisi gerekir.';return}const url=location.origin+location.pathname+'?new_company=1';$('companyInviteUrl').value=url;$('companyInviteMsg').textContent='Bağlantı hazır. Diğer şantiye yetkilisine gönderebilirsiniz.';return url}
 async function copyCompanyInviteLink(){const url=$('companyInviteUrl').value||createCompanyInviteLink();if(!url)return;try{await navigator.clipboard.writeText(url);$('companyInviteMsg').textContent='Davet bağlantısı kopyalandı.'}catch(e){$('companyInviteUrl').focus();$('companyInviteUrl').select();$('companyInviteMsg').textContent='Bağlantıyı seçip kopyalayın.'}}
@@ -368,27 +368,27 @@ async function checkViewerApproval(){
  }catch(e){if(status)status.textContent='Kontrol yapılamadı: '+e.message}
  finally{if(button&&document.body.contains(button)){button.disabled=false;button.textContent='Durumu kontrol et'}}
 }
+function toggleViewerSignup(show){$('viewerSignup').classList.toggle('hidden',!show);$('loginerr').textContent='';if(show){$('signupEmail').value=$('email').value.trim();$('signupFirstName').focus()}else $('email').focus()}
+async function linkAuthViewer(session,fullName){
+ const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'link_auth',full_name:fullName})});
+ const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Kullanıcı erişimi oluşturulamadı.');
+ viewerToken=result.access_token;localStorage.setItem('77_viewer_access',viewerToken);currentRole='viewer';currentOrganizationId=null;currentOrganizationName='';activityOwner=false;applyRoleUI();
+ $('login').classList.add('hidden');$('viewerSignup').classList.add('hidden');$('inviteRegister').classList.add('hidden');$('app').classList.remove('hidden');
+ await loadData();if(!$('app').classList.contains('hidden'))await logViewerEntry();
+}
 async function registerViewer(){
- const fullName=$('inviteFullName').value.trim().replace(/\s+/g,' ');
- const out=$('inviteRegisterMsg');out.textContent='';
- if(fullName.split(' ').length<2){out.textContent='Lütfen adınızı ve soyadınızı birlikte yazın.';return}
- if(!pendingInviteToken){out.textContent='Davet bağlantısı bulunamadı. Yöneticiden yeni bağlantı isteyin.';return}
- out.textContent='Kaydınız oluşturuluyor...';
+ const first=$('signupFirstName').value.trim(),last=$('signupLastName').value.trim(),email=$('signupEmail').value.trim().toLowerCase(),password=$('signupPassword').value,out=$('signupMsg');
+ const fullName=(first+' '+last).trim();out.textContent='';
+ if(first.length<2||last.length<2){out.textContent='Adınızı ve soyadınızı ayrı ayrı yazın.';return}
+ if(!email||password.length<8){out.textContent='Geçerli e-posta ve en az 8 karakterli şifre girin.';return}
+ out.textContent='Hesap oluşturuluyor...';
  try{
-  const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'register',token:pendingInviteToken,full_name:fullName})});
-  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Kayıt oluşturulamadı.');
-  if(!result.access_token)throw new Error('Davet erişim kodu oluşturulamadı. Lütfen davet bağlantısını yeniden açın.');
-  viewerToken=result.access_token;
-  localStorage.setItem('77_viewer_access',viewerToken);
-  localStorage.removeItem('77_pending_invite');
-  pendingInviteToken='';
-  const viewerLaunchUrl=location.origin+location.pathname+'?viewer='+encodeURIComponent(viewerToken);
-  // Use a real navigation, not only history.replaceState: iOS Add to Home Screen
-  // must capture the viewer-specific launch URL for the standalone app.
-  out.textContent='Davetli erişimin hazır. Uygulama kişisel davet adresinle açılıyor...';
-  location.replace(viewerLaunchUrl);
-  return;
- }catch(e){out.textContent=e.message}
+  db=createDbClient();
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+  if(error)throw error;
+  if(!data.session){out.textContent='Kayıt oluşturuldu. E-postanıza gelen doğrulama bağlantısını açın; ardından giriş ekranından e-posta ve şifrenizle giriş yapın.';return}
+  await linkAuthViewer(data.session,fullName);
+ }catch(e){out.textContent='Kayıt başarısız: '+(e?.message||String(e))}
 }
 async function goMenuAdminInvite(){closeAppMenu();if(currentRole!=='admin')return;hideMenuSections();$('adminInviteSection').classList.remove('hidden');$('adminInviteSection').scrollIntoView({behavior:'smooth',block:'start'})}
 async function sendAdminInvite(){
@@ -405,16 +405,12 @@ async function sendAdminInvite(){
  }catch(e){out.className='status error';out.textContent='Davet gönderilemedi: '+e.message}
 }
 async function sendViewerInvite(){
- const out=$('inviteMsg');out.classList.remove('hidden','error','success');out.textContent='Davet bağlantısı hazırlanıyor...';
+ const out=$('inviteMsg');out.classList.remove('hidden','error','success');out.textContent='Uygulama bağlantısı hazırlanıyor...';
  if(currentRole!=='admin'){out.textContent='Bu işlem yalnızca yöneticiye açıktır.';out.classList.add('error');return}
- try{
-  const {data:{session}}=await db.auth.getSession();if(!session)throw new Error('Yönetici oturumu bulunamadı.');
-  const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'create'})});
-  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Davet oluşturulamadı.');
-  const message='77 BLOK KAPI TAKİP uygulamasına görüntüleme davetin hazır. Bağlantıya dokunarak şifresiz giriş yapabilirsin: '+result.invite_url;
-  out.textContent='Bağlantı hazır. WhatsApp açılıyor; rehberinden kişiyi seçip Gönder’e bas.';out.classList.add('success');
-  location.href='https://wa.me/?text='+encodeURIComponent(message);
- }catch(e){out.textContent='Davet oluşturulamadı: '+e.message;out.classList.add('error')}
+ const appUrl=location.origin+location.pathname;
+ const message='77 BLOK KAPI TAKİP uygulamasını açmak ve telefonunun ana ekranına eklemek için bağlantıya dokun: '+appUrl+' Uygulamayı açtıktan sonra Yeni hesap oluştur bölümünden ad, soyad, e-posta ve şifreyle kayıt olabilirsin.';
+ out.textContent='WhatsApp açılıyor. Rehberinden kişiyi seçip gönder.';out.classList.add('success');
+ location.href='https://wa.me/?text='+encodeURIComponent(message);
 }
 function getCaretakerDefinitions(){return [{block:'GK8',floor:-1},{block:'GK9',floor:-1},{block:'GK14',floor:-1},{block:'GK15',floor:-1},{block:'A3',floor:-2},{block:'A4',floor:-2},{block:'A13',floor:-2},{block:'A14',floor:-2},{block:'A18',floor:-2},{block:'A21',floor:-2}];}
 function isCaretakerApartment(r){const apartmentNo=String(r.apartment_number||'').replace(/\D/g,'');return getCaretakerDefinitions().some(x=>String(r.block_code||'').trim().toUpperCase()===x.block&&Number(r.floor_number)===x.floor&&apartmentNo==='2')}
@@ -992,7 +988,7 @@ async function restoreSavedSession(){
   msg('Supabase bağlantı kütüphanesi hazır değil. Otomatik tekrar denenecek.','error');
   return;
  }
- if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');return}
+ 
  try{
   db=createDbClient();
   msg('Supabase sunucusu kontrol ediliyor...');
@@ -1019,15 +1015,19 @@ async function restoreSavedSession(){
   const {data,error}=sessionResult;
   if(error)throw error;
   if(data.session){
-   await resolveCompanyMembership(data.session.user);
-   await loadProjects();
-   if(projects.length)currentProjectId=projects[0].id;
-   $('login').classList.add('hidden');
-   $('app').classList.remove('hidden');
-   msg('Oturum bulundu. Proje verileri yükleniyor...');
-   if(currentProjectId)await loadData();
-   else if(!isEnezCompanyAccount())openProjectManager(true);
-   else{$('projectPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');msg('Enez projesi bulunamadı. Yöneticiyle iletişime geçin.','error');}
+   try{
+    await resolveCompanyMembership(data.session.user);
+    await loadProjects();
+    if(projects.length)currentProjectId=projects[0].id;
+    $('login').classList.add('hidden');$('app').classList.remove('hidden');
+    msg('Oturum bulundu. Proje verileri yükleniyor...');
+    if(currentProjectId)await loadData();
+    else if(!isEnezCompanyAccount())openProjectManager(true);
+    else{$('projectPanel').classList.add('hidden');$('dashboard').classList.remove('hidden');msg('Enez projesi bulunamadı. Yöneticiyle iletişime geçin.','error');}
+   }catch(companyError){
+    const fullName=String(data.session.user.user_metadata?.full_name||'').trim();
+    await linkAuthViewer(data.session,fullName);
+   }
   }else{
    if(viewerToken){
     currentRole='viewer';applyRoleUI();$('login').classList.add('hidden');$('app').classList.remove('hidden');
@@ -1092,7 +1092,7 @@ async function restoreSavedSession(){
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(regs=>regs.filter(reg=>reg.active?.scriptURL.includes('OneSignalSDKWorker.js')).forEach(reg=>reg.unregister())).catch(()=>{});navigator.serviceWorker.register('./app-sw.js?v=20261223-45',{scope:'/77-blok-kapi-takip/'}).catch(()=>{});}
 $('loginButton').addEventListener('click',performLogin);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')performLogin()});
-if(pendingInviteToken){$('login').classList.add('hidden');$('inviteRegister').classList.remove('hidden');$('brandLanding')?.classList.add('hidden');}
+
 async function startAppConnection(){
  try{
   if(!window.supabase){
