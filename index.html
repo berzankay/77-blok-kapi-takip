@@ -221,7 +221,7 @@ async function loadData(){
    const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'data',token:viewerToken})});
    const result=await response.json();
    if(response.status===202&&result.status==='pending'){showViewerApproval('pending');return}
-   if(result.status==='rejected'){showViewerApproval('rejected');return}
+   if(result.status==='rejected'){if(approvalPollTimer){clearTimeout(approvalPollTimer);approvalPollTimer=null;}showViewerApproval('rejected');return}
    if(!response.ok||!result.success)throw new Error(result.error||'Davet bağlantısı doğrulanamadı.');
    rows=result.rows||[];doorEvents=result.events||[];specialDoors=result.special_doors||[];apartmentMedia=result.media||[];notifications=result.notifications||[];notificationTotal=notifications.length;viewerShelterBlocks=result.shelter_blocks||[];viewerShelterFloors=result.shelter_floors||[];viewerShelterDoors=result.shelter_doors||[];currentRole='viewer';applyRoleUI();
    updateGroupsFromRows();renderNotifications();renderHome();
@@ -342,6 +342,7 @@ function addViewerToHomeScreen(){
  if(isIOS){if(help)help.textContent='Davetli bağlantınız bu telefona özel açılış adresi olarak hazırlandı. Şimdi Safari Paylaş → Ana Ekrana Ekle → Ekle adımlarını izleyin. Daha önce eklediğiniz eski simge şirket girişi açıyorsa onu silip bu yeni adresten tekrar ekleyin.';}
  else{if(help)help.textContent='Tarayıcının ⋮ menüsünü açın ve “Uygulamayı yükle” veya “Ana ekrana ekle” seçeneğine dokunun.';}
 }
+var approvalPollTimer=null;
 function showViewerApproval(status){
  $('app').classList.add('hidden');$('login').classList.add('hidden');
  const panel=$('inviteRegister');panel.classList.remove('hidden');
@@ -350,6 +351,7 @@ function showViewerApproval(status){
   return;
  }
  panel.innerHTML='<h2>Giriş onayı bekleniyor</h2><p class="muted">Kaydın yöneticiye iletildi. Yönetici onay verene kadar blokları ve daireleri göremezsin.</p><div class="card" style="margin:14px 0;background:#f1f6fc"><h3 style="margin:0 0 8px">📲 Uygulamayı ana ekrana ekle</h3><p class="muted">77 BLOK KAPI TAKİP telefonunda uygulama gibi açılsın. Bir kez eklemen yeterli.</p><button class="full" type="button" onclick="addViewerToHomeScreen()">Ana Ekrana Ekle</button><p id="homeInstallHelp" class="muted" style="margin-bottom:0"></p></div><div id="approvalStatusMsg" class="status">Onay durumu kontrol ediliyor...</div><button id="approvalCheckButton" class="full" type="button" onclick="checkViewerApproval()">Durumu kontrol et</button>';
+ if(approvalPollTimer)clearTimeout(approvalPollTimer);approvalPollTimer=setTimeout(checkViewerApproval,7000);
 }
 async function checkViewerApproval(){
  if(!viewerToken)return;
@@ -360,11 +362,13 @@ async function checkViewerApproval(){
   const result=await response.json();
   if(!response.ok||!result.success)throw new Error(result.error||'Onay durumu alınamadı.');
   if(result.status==='approved'){
+   if(approvalPollTimer){clearTimeout(approvalPollTimer);approvalPollTimer=null;}
    setViewerHomeScreenLaunch(viewerToken);
    $('inviteRegister').classList.add('hidden');$('app').classList.remove('hidden');currentRole='viewer';applyRoleUI();await loadData();return;
   }
   if(result.status==='rejected'){showViewerApproval('rejected');return}
-  if(status)status.textContent='Yönetici onayı henüz verilmedi. Biraz sonra tekrar kontrol edebilirsin.';
+  if(status)status.textContent='Yönetici onayı henüz verilmedi. Onaylandığında uygulama otomatik açılacak.';
+  if(approvalPollTimer)clearTimeout(approvalPollTimer);approvalPollTimer=setTimeout(checkViewerApproval,7000);
  }catch(e){if(status)status.textContent='Kontrol yapılamadı: '+e.message}
  finally{if(button&&document.body.contains(button)){button.disabled=false;button.textContent='Durumu kontrol et'}}
 }
