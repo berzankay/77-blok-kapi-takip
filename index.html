@@ -329,13 +329,23 @@ async function loadData(){
   }
  }finally{dataLoading=false}
 }
-async function loadApartmentMedia(){if(!db){apartmentMedia=[];return}const {data,error}=await db.from('apartment_media').select('id,apartment_id,media_path,media_type,created_at').order('created_at',{ascending:false});if(error)throw error;apartmentMedia=data||[]}
+async function loadApartmentMedia(){
+ if(!db){apartmentMedia=[];return}
+ const apartmentIds=[...new Set(rows.map(r=>r.id).filter(Boolean))];
+ if(!apartmentIds.length){apartmentMedia=[];return}
+ const chunks=[];for(let i=0;i<apartmentIds.length;i+=500)chunks.push(apartmentIds.slice(i,i+500));
+ const results=await Promise.all(chunks.map(ids=>db.from('apartment_media').select('id,apartment_id,media_path,media_type,created_at').in('apartment_id',ids).order('created_at',{ascending:false})));
+ const failed=results.find(x=>x.error);if(failed)throw failed.error;
+ apartmentMedia=results.flatMap(x=>x.data||[]).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+}
 async function loadDoorEvents(){
- if(viewerToken)return;
- if(!db)return;
- const apartmentIds=rows.map(r=>r.id);if(!apartmentIds.length){doorEvents=[];return}const {data,error}=await db.from('door_events').select('id,apartment_id,event_type,description,created_at,previous_status,new_status').in('apartment_id',apartmentIds).order('created_at',{ascending:false});
- if(error)throw error;
- doorEvents=data||[];
+ if(viewerToken||!db)return;
+ const apartmentIds=[...new Set(rows.map(r=>r.id).filter(Boolean))];
+ if(!apartmentIds.length){doorEvents=[];return}
+ const chunks=[];for(let i=0;i<apartmentIds.length;i+=500)chunks.push(apartmentIds.slice(i,i+500));
+ const results=await Promise.all(chunks.map(ids=>db.from('door_events').select('id,apartment_id,event_type,description,created_at,previous_status,new_status').in('apartment_id',ids).order('created_at',{ascending:false})));
+ const failed=results.find(x=>x.error);if(failed)throw failed.error;
+ doorEvents=results.flatMap(x=>x.data||[]).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 }
 function applyRoleUI(){const isAdmin=currentRole==='admin';$('viewerInstallMenuButton')?.classList.toggle('hidden',!viewerToken);$('activityMenuButton')?.classList.toggle('hidden',!(isAdmin&&activityOwner));$('companyInviteMenuButton').classList.toggle('hidden',!isAdmin);$('invitePanel').classList.toggle('hidden',!isAdmin);$('inviteMenuButton').classList.toggle('hidden',!isAdmin);$('adminInviteMenuButton').classList.toggle('hidden',!isAdmin);$('usersMenuButton').classList.toggle('hidden',!isAdmin);$('blockManagerMenuButton').classList.toggle('hidden',!isAdmin);$('bulkTools').classList.add('hidden');bulkSelectMode=false;}
 let deferredViewerInstallPrompt=null;
@@ -435,7 +445,12 @@ function refreshStats(){const c=statusCounts(rows);['installed','missing','fault
 function blockGroupKey(name){const value=String(name||'').trim();const match=value.match(/^([A-Za-z]+)/);return (match?match[1]:value).toUpperCase();}
 function updateGroupsFromRows(){const names=[...new Set(rows.map(r=>String(r.block_code||'').trim()).filter(Boolean))];const next={};names.forEach(name=>{const key=blockGroupKey(name);next[key]=(next[key]||0)+1});groups=Object.fromEntries(Object.entries(next).sort((a,b)=>a[0].localeCompare(b[0],'tr',{numeric:true})));}
 function renderHome(){refreshStats();const bs=blockSummaries();$('partialCount').textContent='('+bs.filter(x=>x.partial).length+')';$('completeCount').textContent='('+bs.filter(x=>x.complete).length+')';$('noneCount').textContent='('+bs.filter(x=>x.none).length+')';$('faultyCount').textContent='('+rows.filter(x=>x.door_status==='faulty').length+')';const el=$('groups');el.innerHTML='';Object.entries(groups).forEach(([g,n])=>{const b=document.createElement('button');b.className='group';b.textContent=g+' Grubu · '+n+' blok';b.onclick=()=>openGroup(g);el.appendChild(b)})}
-function openGroup(g){specialMode='';$('specialHub').classList.add('hidden');currentGroup=g;$('home').classList.add('hidden');$('blockview').classList.add('hidden');$('groupview').classList.remove('hidden');$('gtitle').textContent=g+' Blok';$('gcount').textContent=groups[g]+' blok';const el=$('blocks');el.innerHTML='';const names=[...new Set(rows.map(r=>r.block_code).filter(name=>blockGroupKey(name)===g))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true}));for(const name of names){const a=rows.filter(r=>r.block_code===name&&!isCaretakerApartment(r)),faulty=a.filter(r=>r.door_status==='faulty').length,installed=a.filter(r=>r.door_status==='installed'||r.door_status==='faulty').length,m=a.filter(r=>r.door_status==='missing').length,b=document.createElement('button');const complete=a.length>0&&m===0&&installed===a.length,partial=installed>0&&m>0;b.className='blockbtn'+(complete?' installed':partial?' partial':'');b.innerHTML='<b>'+name+'</b><br><span class="small">'+m+' eksik kapı · '+a.length+' daire'+(faulty?' · '+faulty+' arızalı':'')+'</span>';b.onclick=()=>openBlock(name);el.appendChild(b)}}
+function openGroup(g){
+ specialMode='';$('specialHub').classList.add('hidden');currentGroup=g;$('home').classList.add('hidden');$('blockview').classList.add('hidden');$('groupview').classList.remove('hidden');$('gtitle').textContent=g+' Blok';$('gcount').textContent=groups[g]+' blok';
+ const el=$('blocks');el.innerHTML='';const byBlock=new Map();
+ for(const r of rows){if(!r.block_code||blockGroupKey(r.block_code)!==g||isCaretakerApartment(r))continue;let x=byBlock.get(r.block_code);if(!x){x={total:0,missing:0,installed:0,faulty:0};byBlock.set(r.block_code,x)}x.total++;if(r.door_status==='missing')x.missing++;if(r.door_status==='installed'||r.door_status==='faulty')x.installed++;if(r.door_status==='faulty')x.faulty++}
+ for(const [name,a] of [...byBlock.entries()].sort((x,y)=>x[0].localeCompare(y[0],'tr',{numeric:true}))){const b=document.createElement('button'),complete=a.total>0&&a.missing===0&&a.installed===a.total,partial=a.installed>0&&a.missing>0;b.className='blockbtn'+(complete?' installed':partial?' partial':'');b.innerHTML='<b>'+esc(name)+'</b><br><span class="small">'+a.missing+' eksik kapı · '+a.total+' daire'+(a.faulty?' · '+a.faulty+' arızalı':'')+'</span>';b.onclick=()=>openBlock(name);el.appendChild(b)}
+}
 function openBlock(b,bulk=false){currentBlock=b;bulkSelectMode=bulk&&currentRole==='admin';$('bulkTools').classList.toggle('hidden',!bulkSelectMode);$('groupview').classList.add('hidden');$('blockview').classList.remove('hidden');$('btitle').textContent=b;$('filter').value='missing';renderRecords();renderSpecialDoors();showSpecialTab(specialMode||'basement');$('specialBlockSummary').classList.toggle('hidden',!specialMode);$('blockSpecialHeading').textContent=specialMode==='service'?'S-K Servis Kapıları':specialMode==='basement'?'Bodrum Kapıları':'Blok özel kapı takip';$('basementPanel').classList.toggle('hidden',specialMode!=='basement');$('servicePanel').classList.toggle('hidden',specialMode!=='service')}
 function eventTitle(e){return e.event_type==='installed'?'Kapı takıldı':e.event_type==='fault_reported'?'Arıza kaydedildi':e.event_type==='repaired'?'Kapı onarıldı':e.event_type==='marked_missing'?'Eksik olarak işaretlendi':'Durum değişti'}
 function formatEventDate(v){return new Date(v).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
@@ -997,9 +1012,17 @@ function closeSketch(){$('sketchModal').classList.add('hidden')}
 function zoomSketch(delta){sketchZoom=Math.max(.5,Math.min(5,sketchZoom+delta));applySketchZoom()}
 (function(){const v=document.querySelector('.sketch-viewport');let start=0,base=1;if(!v)return;v.addEventListener('touchstart',e=>{if(e.touches.length===2){start=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);base=sketchZoom}},{passive:true});v.addEventListener('touchmove',e=>{if(e.touches.length===2&&start){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);sketchZoom=Math.max(.5,Math.min(5,base*d/start));applySketchZoom()}},{passive:false});v.addEventListener('touchend',e=>{if(e.touches.length<2)start=0},{passive:true})})();
 function blockSummaries(){
- const normalRows=rows.filter(r=>!isCaretakerApartment(r));
- const names=[...new Set(normalRows.map(r=>r.block_code).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr',{numeric:true}));
- return names.map(name=>{const a=normalRows.filter(r=>r.block_code===name);const faulty=a.filter(r=>r.door_status==='faulty').length;const installed=a.filter(r=>r.door_status==='installed'||r.door_status==='faulty').length;const missing=a.filter(r=>r.door_status==='missing').length;return {name,a,installed,missing,faulty,total:a.length,complete:a.length>0&&missing===0&&installed===a.length,none:a.length>0&&installed===0,partial:installed>0&&missing>0};});
+ const byBlock=new Map();
+ for(const r of rows){
+  if(isCaretakerApartment(r)||!r.block_code)continue;
+  let item=byBlock.get(r.block_code);
+  if(!item){item={name:r.block_code,a:[],installed:0,missing:0,faulty:0,total:0};byBlock.set(r.block_code,item)}
+  item.a.push(r);item.total++;
+  if(r.door_status==='faulty'){item.faulty++;item.installed++}
+  else if(r.door_status==='installed')item.installed++;
+  else if(r.door_status==='missing')item.missing++;
+ }
+ return [...byBlock.values()].sort((a,b)=>a.name.localeCompare(b.name,'tr',{numeric:true})).map(item=>({...item,complete:item.total>0&&item.missing===0&&item.installed===item.total,none:item.total>0&&item.installed===0,partial:item.installed>0&&item.missing>0}));
 }
 function showOverview(type){
  const all=blockSummaries();let title='',items=[];
