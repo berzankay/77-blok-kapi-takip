@@ -718,6 +718,24 @@ async function deleteSelectedNotifications(){
 function getReadNotificationIds(){
  try{return JSON.parse(localStorage.getItem('77_read_notifications')||'[]')}catch(e){return []}
 }
+function notificationTypeLabel(type){
+ const labels={
+  fault_reported:'Arıza bildirimi',
+  user_joined:'Yeni davetli katıldı',
+  user_approved:'Davetli giriş onaylandı',
+  user_rejected:'Davetli giriş talebi reddedildi',
+  installed:'Kapı takıldı',
+  repaired:'Kapı onarıldı',
+  marked_missing:'Kapı eksik olarak işaretlendi',
+  door_installed:'Kapı takıldı',
+  door_repaired:'Kapı onarıldı',
+  door_missing:'Kapı eksik olarak işaretlendi',
+  status_changed:'Kapı durumu değişti'
+ };
+ if(labels[type])return labels[type];
+ const readable=String(type||'').replace(/[_-]+/g,' ').trim();
+ return readable?readable.charAt(0).toLocaleUpperCase('tr-TR')+readable.slice(1):'Kapı bildirimi';
+}
 function renderNotifications(){
  const list=$('notificationList'),count=$('notificationCount');if(!list||!count)return;
  count.textContent=String(notificationTotal||notifications.length);
@@ -727,12 +745,12 @@ function renderNotifications(){
  notifications.forEach(n=>{
   const key=String(n.id),isRead=readIds.includes(key);
   const item=document.createElement('div');item.className='record full secondary';item.style.cssText='display:block;text-align:left;margin:8px 0;padding:12px;background:#f6f8fb;color:#172333';
-  const title=document.createElement('b');title.textContent=n.type==='user_joined'?'👤 Yeni davetli katıldı':n.type==='user_approved'?'✅ Davetli giriş onayı verildi':n.type==='user_rejected'?'⛔ Davetli giriş talebi reddedildi':(n.type||'Kapı bildirimi')+' · '+(n.block_code||'')+(n.apartment_no?' · Oda kapısı '+n.apartment_no:'');
+  const title=document.createElement('b');title.textContent=(n.type==='user_joined'?'👤 ':n.type==='user_approved'?'✅ ':n.type==='user_rejected'?'⛔ ':n.type==='fault_reported'?'🔴 ':'')+notificationTypeLabel(n.type)+(n.block_code?' · '+n.block_code:'')+(n.apartment_no?' · Daire '+n.apartment_no:'');
   const state=document.createElement('span');state.className='pill';state.style.marginLeft='8px';state.textContent=isRead?'Okundu':'Yeni';if(!isRead){state.style.background='#e2f4e9';state.style.color='#146b3c'}
   const summary=document.createElement('div');summary.className='muted';summary.style.marginTop='5px';summary.textContent=n.description||'Kapı durumu güncellendi.';
   const date=document.createElement('small');date.className='muted';date.textContent=n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'';
   const detail=document.createElement('div');detail.className='hidden';detail.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid #dce3eb;white-space:pre-line;font-weight:400';
-  detail.textContent='Bildirim: '+(n.type||'Kapı bildirimi')+'\nBlok: '+(n.block_code||'Belirtilmemiş')+(n.apartment_no?'\nOda kapısı: '+n.apartment_no:'')+'\nKapı değişiklikleri:\n'+(n.description||'Kapı durumu güncellendi.')+'\nTarih: '+(n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'');
+  detail.textContent='Bildirim türü: '+notificationTypeLabel(n.type)+'\nBlok: '+(n.block_code||'Belirtilmemiş')+(n.apartment_no?'\nDaire: '+n.apartment_no:'')+'\nAçıklama:\n'+(n.description||'Kapı durumu güncellendi.')+'\nTarih: '+(n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'');
   title.appendChild(state);if(notificationSelectionMode&&currentRole==='admin'){const select=document.createElement('input');select.type='checkbox';select.className='notification-select';select.value=key;select.setAttribute('aria-label','Bildirimi seç');title.prepend(select)}item.append(title,summary,date,detail);
   if(n.type==='user_joined'&&currentRole==='admin'){
    const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:12px;flex-wrap:wrap';
