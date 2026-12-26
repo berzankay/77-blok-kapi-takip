@@ -707,7 +707,7 @@ function renderNotifications(){
    const approve=document.createElement('button');approve.type='button';approve.className='primary';approve.textContent='✓ Onayla';
    const reject=document.createElement('button');reject.type='button';reject.className='danger-button';reject.textContent='✕ Reddet';
    const decide=async(action)=>{approve.disabled=true;reject.disabled=true;try{
-    if(!signedInUsersCache.length)await loadSignedInUsers();
+    await loadSignedInUsers();
     const description=(n.description||'').trim();
     const fullName=description.replace(/\\s+görüntüleme erişimi için onay bekliyor\\.?$/i,'').trim();
     const normalizeName=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLocaleLowerCase('tr-TR');
