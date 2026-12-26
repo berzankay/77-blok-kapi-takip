@@ -708,8 +708,11 @@ function renderNotifications(){
    const reject=document.createElement('button');reject.type='button';reject.className='danger-button';reject.textContent='✕ Reddet';
    const decide=async(action)=>{approve.disabled=true;reject.disabled=true;try{
     if(!signedInUsersCache.length)await loadSignedInUsers();
-    const fullName=(n.description||'').replace(/ görüntüleme erişimi için onay bekliyor\\.?$/,'').trim();
-    const pending=signedInUsersCache.find(u=>u.full_name===fullName&&u.approval_status==='pending');
+    const description=(n.description||'').trim();
+    const fullName=description.replace(/\\s+görüntüleme erişimi için onay bekliyor\\.?$/i,'').trim();
+    const normalizeName=value=>String(value||'').normalize('NFKC').replace(/\\s+/g,' ').trim().toLocaleLowerCase('tr-TR');
+    const pending=signedInUsersCache.find(u=>u.approval_status==='pending'&&
+      (normalizeName(u.full_name)===normalizeName(fullName)||normalizeName(description).startsWith(normalizeName(u.full_name)+' ')));
     if(!pending)throw new Error('Onay bekleyen kullanıcı bulunamadı. Kullanıcı listesini yenileyin.');
     await decideInvitedUser(pending.id,pending.full_name,action);
     await loadNotifications();
