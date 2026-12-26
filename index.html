@@ -220,6 +220,19 @@ async function loadData(){
   if(viewerToken){
    const response=await fetch(SUPABASE_URL+'/functions/v1/viewer-access',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({action:'data',token:viewerToken})});
    const result=await response.json();
+   if(response.status===401&&/Erişiminiz kaldırılmış veya bağlantı geçersiz/i.test(String(result.error||''))){
+    // The saved viewer token is no longer present in app_users. Remove only
+    // that stale local token and return to email/password sign-in so link_auth
+    // can issue a fresh read-only viewer token.
+    viewerToken='';
+    localStorage.removeItem('77_viewer_access');
+    history.replaceState({},document.title,location.pathname);
+    $('app').classList.add('hidden');
+    $('inviteRegister').classList.add('hidden');
+    $('login').classList.remove('hidden');
+    $('loginerr').textContent='Bu telefondaki eski davet erişimi geçersiz. E-posta ve şifrenizle giriş yaparak yeniden bağlanın.';
+    return;
+   }
    if(response.status===202&&result.status==='pending'){showViewerApproval('pending');return}
    if(result.status==='rejected'){if(approvalPollTimer){clearTimeout(approvalPollTimer);approvalPollTimer=null;}showViewerApproval('rejected');return}
    if(!response.ok||!result.success)throw new Error(result.error||'Davet bağlantısı doğrulanamadı.');
