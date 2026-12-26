@@ -690,7 +690,6 @@ function toggleNotificationList(){
  if(!drawer.classList.contains('hidden'))loadNotifications();
 }
 function toggleNotificationSelection(){
- if(currentRole!=='admin'){alert('Bildirimleri silme yetkisi yalnızca yöneticide.');return}
  notificationSelectionMode=!notificationSelectionMode;
  $('selectNotificationsButton').textContent=notificationSelectionMode?'Seçimi iptal et':'Seç';
  $('selectAllNotificationsButton').classList.toggle('hidden',!notificationSelectionMode);
@@ -701,7 +700,6 @@ function toggleSelectAllNotifications(){
  document.querySelectorAll('.notification-select').forEach(box=>box.checked=true);
 }
 async function deleteSelectedNotifications(){
- if(currentRole!=='admin')return;
  const ids=[...document.querySelectorAll('.notification-select:checked')].map(box=>Number(box.value));
  if(!ids.length){alert('Önce silinecek bildirimleri seç.');return}
  if(!confirm(ids.length+' bildirim silinsin mi? Bu işlem geri alınamaz.'))return;
@@ -751,7 +749,7 @@ function renderNotifications(){
   const date=document.createElement('small');date.className='muted';date.textContent=n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'';
   const detail=document.createElement('div');detail.className='hidden';detail.style.cssText='margin-top:10px;padding-top:10px;border-top:1px solid #dce3eb;white-space:pre-line;font-weight:400';
   detail.textContent='Bildirim türü: '+notificationTypeLabel(n.type)+'\nBlok: '+(n.block_code||'Belirtilmemiş')+(n.apartment_no?'\nDaire: '+n.apartment_no:'')+'\nAçıklama:\n'+(n.description||'Kapı durumu güncellendi.')+'\nTarih: '+(n.created_at?new Date(n.created_at).toLocaleString('tr-TR'):'');
-  title.appendChild(state);if(notificationSelectionMode&&currentRole==='admin'){const select=document.createElement('input');select.type='checkbox';select.className='notification-select';select.value=key;select.setAttribute('aria-label','Bildirimi seç');title.prepend(select)}item.append(title,summary,date,detail);
+  title.appendChild(state);if(notificationSelectionMode){const select=document.createElement('input');select.type='checkbox';select.className='notification-select';select.value=key;select.setAttribute('aria-label','Bildirimi seç');title.prepend(select)}item.append(title,summary,date,detail);
   if(n.type==='user_joined'&&currentRole==='admin'){
    const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin-top:12px;flex-wrap:wrap';
    const approve=document.createElement('button');approve.type='button';approve.className='primary';approve.textContent='✓ Onayla';
