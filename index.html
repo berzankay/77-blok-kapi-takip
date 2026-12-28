@@ -1009,7 +1009,7 @@ async function addEmergencyExitDoor(){
  const doorLabel=label||('Bodrum Acil Çıkış '+next);
  const {error}=await db.from('block_special_doors').insert({building_id:building.id,door_type:'emergency_exit',door_number:next,door_label:doorLabel,door_status:'missing'});
  if(error){alert('Acil çıkış kapısı eklenemedi: '+error.message);return}
- await loadSpecialDoors();renderEmergencyExitDoors();renderEmergencyExitBlocks();
+ await loadSpecialDoors();renderEmergencyExitDoors();
  $('emergencyExitMessage').textContent=doorLabel+' eklendi.';
 }
 async function deleteEmergencyExitDoor(id,label){
@@ -1017,7 +1017,7 @@ async function deleteEmergencyExitDoor(id,label){
  if(!confirm(label+' kapısı kalıcı olarak silinsin mi?'))return;
  const {error}=await db.from('block_special_doors').delete().eq('id',id);
  if(error){alert('Kapı silinemedi: '+error.message);return}
- await loadSpecialDoors();renderEmergencyExitDoors();renderEmergencyExitBlocks();
+ await loadSpecialDoors();renderEmergencyExitDoors();
 }
 
 let shelterFloorRows=[];
