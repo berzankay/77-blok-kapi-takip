@@ -963,7 +963,11 @@ function renderEmergencyExitBlocks(){
  const buildings=emergencyExitBuildings();
  buildings.forEach(b=>{
   const doors=specialDoors.filter(d=>d.door_type==='emergency_exit'&&String(d.building_id)===String(b.id));
-  const btn=document.createElement('button');btn.type='button';btn.className='blockbtn';
+  const installed=doors.filter(d=>d.door_status==='installed').length;
+  const missing=doors.filter(d=>d.door_status==='missing').length;
+  const faulty=doors.filter(d=>d.door_status==='faulty').length;
+  const tone=!doors.length?'never-installed':faulty?'fault':installed===doors.length?'installed':'partial';
+  const btn=document.createElement('button');btn.type='button';btn.className='blockbtn '+tone;
   btn.innerHTML='<b>'+esc(b.block_code)+'</b><br><span class="small">'+doors.length+' acil çıkış kapısı</span>';
   btn.addEventListener('click',()=>openEmergencyExitBlock(b.block_code));
   list.appendChild(btn);
